@@ -200,7 +200,7 @@ domain, see [deploy/README.md](deploy/README.md).
 <summary><b>The browser-only WebHID build</b></summary>
 
 Lighting also works with no native service, straight from a Chromium browser
-over WebHID. Try it at <https://rig.rakshak.dev>, or build it yourself:
+over WebHID. Try it at <https://rig.rakshak.dev/app/>, or build it yourself:
 
 ```sh
 ./deploy/build-webhid.sh

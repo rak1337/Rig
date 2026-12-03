@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Rig — Razer keyboard lighting, remapping and macros on macOS</title>
+<meta name="description" content="Lighting, remapping and macros for a Razer keyboard on macOS. One Rust binary. No Synapse, no kernel extension, no account.">
+<meta property="og:title" content="Rig — keyboard control for macOS">
+<meta property="og:description" content="Lighting, remapping and macros for a Razer keyboard on macOS. No Synapse, no kext, no account.">
+<meta property="og:url" content="https://rig.rakshak.dev/">
+<meta property="og:image" content="https://rig.rakshak.dev/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family:"Archivo"; src:url("/fonts/archivo.ttf") format("truetype"); font-weight:100 900; font-stretch:62% 125%; font-display:swap; }
+  @font-face { font-family:"Plex Mono"; src:url("/fonts/plex-mono.ttf") format("truetype"); font-weight:400; font-display:swap; }
+  :root { --bg:#111; --card:#1b1b1b; --line:#2c2c2c; --text:#ececec; --dim:#9c9c9c; --green:#44d62c; --ease:cubic-bezier(.23,1,.32,1); }
+  * { box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body { margin:0; background:radial-gradient(110% 60% at 50% -10%, #1f2a1d 0%, transparent 55%), var(--bg); color:var(--text);
+         font:16px/1.6 "Archivo", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  code, kbd, .mono { font-family:"Plex Mono", ui-monospace, Menlo, monospace; }
+  main { max-width:1040px; margin:0 auto; padding:0 24px; }
+  nav { display:flex; align-items:center; gap:12px; padding:20px 0; }
+  nav img { width:26px; height:26px; }
+  nav b { font-weight:700; letter-spacing:.02em; }
+  nav .sp { flex:1; }
+  nav a { color:var(--dim); text-decoration:none; font-size:14px; }
+  nav a:hover { color:var(--text); }
+
+  .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding:56px 0 72px; }
+  h1 { font-size:clamp(36px,5.4vw,60px); line-height:1.04; letter-spacing:-.02em; margin:0 0 18px; font-stretch:92%; font-weight:750; }
+  h1 span { color:var(--green); }
+  .lead { color:var(--dim); font-size:19px; margin:0 0 30px; max-width:34ch; }
+  .lead b { color:var(--text); font-weight:600; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:13px 18px; border-radius:8px; border:1px solid var(--line); background:var(--card);
+         text-decoration:none; font-weight:600; font-size:15px; transition:transform .2s var(--ease), border-color .2s; }
+  .btn:hover { border-color:#4a4a4a; transform:translateY(-1px); }
+  .btn.primary { background:var(--green); color:#0b1a08; border-color:var(--green); }
+  .note { margin-top:14px; color:var(--dim); font-size:13.5px; }
+
+  .board { display:grid; grid-template-columns:repeat(12,1fr); gap:6px; padding:18px; border-radius:14px; background:#0c0c0c; border:1px solid var(--line);
+           box-shadow:0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 #1f1f1f; }
+  .board i { aspect-ratio:1; border-radius:5px; background:#1d1f1e; animation:wave 3.2s infinite var(--ease); }
+  @keyframes wave { 0%,100% { background:#1d1f1e; box-shadow:none; } 45% { background:var(--k); box-shadow:0 0 14px var(--k); } }
+  @media (prefers-reduced-motion:reduce) { .board i { animation:none; background:var(--k); } }
+
+  section { padding:56px 0; border-top:1px solid #1e1e1e; }
+  h2 { font-size:28px; letter-spacing:-.01em; margin:0 0 8px; font-stretch:95%; }
+  .sub { color:var(--dim); margin:0 0 28px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:16px; }
+  .card p { margin:0; color:var(--dim); font-size:14.5px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:500; font-size:13px; text-transform:uppercase; letter-spacing:.06em; }
+  td.y { color:var(--green); font-weight:600; } td.n { color:#777; }
+  pre { background:#0c0c0c; border:1px solid var(--line); border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:14px; margin:0; }
+  kbd { background:#222; border:1px solid #333; border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:13px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  footer { display:flex; flex-wrap:wrap; gap:8px 22px; padding:28px 0 48px; color:var(--dim); font-size:14px; border-top:1px solid #1e1e1e; }
+  @media (max-width:860px) { .hero, .two { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } .hero { padding-top:24px; } }
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <img src="/favicon.svg" alt="">
+    <b>Rig</b>
+    <span class="sp"></span>
+    <a href="#features">Features</a>
+    <a href="#compare">Compare</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/rak1337/Rig">GitHub</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1>Your Razer keyboard, <span>fully working</span> on a Mac.</h1>
+      <p class="lead">Lighting, remapping and macros for a Razer keyboard on macOS. <b>One small Rust binary.</b> No Synapse, no kernel extension, no account.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/rak1337/Rig/releases/latest">Download for macOS</a>
+        <a class="btn" href="/app/">Try lighting in your browser</a>
+      </div>
+      <p class="note">Apple Silicon build · <span id="ver">latest release</span> · MIT licensed · browser demo needs Chrome, Edge or Brave</p>
+    </div>
+    <div class="board" aria-hidden="true" id="board"></div>
+  </div>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <p class="sub">Rig talks to the keyboard directly over USB and serves its own console in your browser.</p>
+    <div class="grid">
+      <div class="card"><h3>13 lighting effects</h3><p>Wave, Spectrum, Breathing, Reactive, Fire, Starlight, Ripple, Comet, Typing and more, plus brightness, gamma and per-channel calibration.</p></div>
+      <div class="card"><h3>Per-key painting</h3><p>Paint the real 6 × 22 key matrix. The preview shows the exact frame sent to the board, so the two never drift.</p></div>
+      <div class="card"><h3>Remaps and macros</h3><p>System-wide remapping, macros with recorded timings, macro trigger keys and a Hypershift layer while a key is held.</p></div>
+      <div class="card"><h3>Per-app profiles</h3><p>Saved looks and remaps switch automatically with the frontmost app. Presets, import and export included.</p></div>
+      <div class="card"><h3>Hotkeys</h3><p><kbd>⌃⌥L</kbd> lights on or off, <kbd>⌃⌥→</kbd> next effect, <kbd>⌃⌥↑</kbd> <kbd>⌃⌥↓</kbd> brightness.</p></div>
+      <div class="card"><h3>Stays out of the way</h3><p>A still look stays on the board after Rig quits. Run it only for animations, remaps, macros and idle blanking.</p></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <h2>Why Rig exists</h2>
+    <p class="sub">The Synapse build offered for this hardware on macOS is a Synapse 2-era client with no device database for these boards. The protocol is documented by the OpenRazer project for Linux; Rig brings it to macOS.</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th></th><th>Rig</th><th>Synapse on macOS</th><th>OpenRazer</th></tr></thead>
+      <tbody>
+        <tr><td>Runs on macOS</td><td class="y">Yes, 12+</td><td>Installs, but lacks these boards</td><td class="n">Linux only</td></tr>
+        <tr><td>Lighting and per-key painting</td><td class="y">Yes</td><td class="n">No</td><td>Yes</td></tr>
+        <tr><td>Remaps and macros</td><td class="y">Yes</td><td class="n">No</td><td class="n">Via other tools</td></tr>
+        <tr><td>Kernel extension</td><td class="y">None</td><td>—</td><td>Linux kernel driver</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <div class="two">
+      <div>
+        <p class="sub" style="margin-bottom:12px">Download <b>Rig.app</b> from the <a href="https://github.com/rak1337/Rig/releases/latest">latest release</a>. It is ad-hoc signed, so open it the first time with right-click → <b>Open</b>. Or build from source:</p>
+        <pre><code>git clone https://github.com/rak1337/Rig.git
+cd Rig
+cargo run --release</code></pre>
+      </div>
+      <div>
+        <p class="sub" style="margin-bottom:12px">macOS asks for two permissions, per app:</p>
+        <table>
+          <tbody>
+            <tr><td><b>Input Monitoring</b></td><td>Talking to the keyboard: lighting and probing</td></tr>
+            <tr><td><b>Accessibility</b></td><td>Remaps, macros and hotkeys (a system-wide event tap)</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Tested on the BlackWidow Tournament Edition Chroma (1532:0209). BlackWidow Chroma and Chroma V2 are known but untested; other boards can be tried with <code>--pid</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="foot-ver">Rig</span>
+    <a href="https://github.com/rak1337/Rig">Source</a>
+    <a href="https://github.com/rak1337/Rig/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/rak1337/Rig/blob/main/LICENSE">MIT License</a>
+    <span>Built by <a href="https://rakshak.dev">rakshak.dev</a></span>
+  </footer>
+</main>
+<script>
+  // The key grid from the logo's palette, lit in a diagonal wave.
+  const greens = ["#96ff78","#82f565","#6dea52","#58e03f","#44d62c","#3cc827","#35bb22","#26a018"];
+  const board = document.getElementById("board");
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 12; c++) {
+    const k = document.createElement("i");
+    k.style.setProperty("--k", greens[(r + c) % greens.length]);
+    k.style.animationDelay = `${(r + c) * 0.09}s`;
+    board.appendChild(k);
+  }
+  fetch("/version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(v => {
+    if (!v) return;
+    document.getElementById("ver").textContent = `v${v.version}`;
+    document.getElementById("foot-ver").textContent = `Rig v${v.version} · ${v.builtAt.slice(0, 10)}`;
+  }).catch(() => {});
+</script>
+<script defer src="/update-notice.js"></script>
+</body>
+</html>

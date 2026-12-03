@@ -4,7 +4,7 @@ Rig has two builds, and only one of them can be hosted.
 
 | Build | What it does | Where it runs | Address |
 | --- | --- | --- | --- |
-| `deploy/build-webhid.sh` (static) | lighting only, straight from the browser over WebHID | Cloudflare Workers static assets | <https://rig.rakshak.dev> |
+| `deploy/build-webhid.sh` (static) | landing page at `/`, lighting over WebHID at `/app/` | Cloudflare Workers static assets | <https://rig.rakshak.dev> |
 | `./target/release/rig` (native) | lighting, presets, remaps, macros, hotkeys, idle, remote access | your Mac, loopback by default | optional tunnel, below |
 
 ## The static build
@@ -12,7 +12,8 @@ Rig has two builds, and only one of them can be hosted.
 Cloudflare Workers Builds runs `./deploy/build-webhid.sh` on every push to `main`
 and deploys `dist-webhid/` with the root [`wrangler.jsonc`](../wrangler.jsonc).
 Other branches get a preview URL. The script assembles the HTML, the JS, the
-stylesheet, the fonts, an update notice and a `version.json`:
+stylesheet, the fonts, the landing page from `landing/`, an update notice and a
+`version.json`:
 
 ```sh
 ./deploy/build-webhid.sh
