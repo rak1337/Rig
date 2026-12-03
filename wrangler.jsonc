@@ -1,0 +1,12 @@
+// Static Worker for rig.rakshak.dev: the WebHID lighting build, no server.
+// Cloudflare Workers Builds runs ./deploy/build-webhid.sh on every push to main
+// and deploys dist-webhid/. The native service is never deployed here.
+{
+  "name": "rig",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist-webhid",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "rig.rakshak.dev", "custom_domain": true }]
+}

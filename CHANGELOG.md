@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- the WebHID build is live at <https://rig.rakshak.dev>, deployed by Cloudflare
+  Workers Builds on every push to `main` from the root `wrangler.jsonc`
+- the WebHID page shows a Reload bar when a newer build is live
+  (`version.json`, written by `deploy/build-webhid.sh`)
+- `deploy/README.md` describes the rakshak.dev setup; the unused
+  `deploy/workflows/deploy-static.yml` is gone
+
 ## 1.1.1
 
 - `rig --help` lists every flag, including `--pid`, `--host`, `--token` and

@@ -14,18 +14,9 @@ cp assets/logo.svg "$OUT/favicon.svg"
 cp web/fonts/Archivo.ttf "$OUT/fonts/archivo.ttf"
 cp web/fonts/IBMPlexMono.ttf "$OUT/fonts/plex-mono.ttf"
 
-cat > "$OUT/wrangler.jsonc" <<'JSONC'
-{
-  "name": "rig",
-  "compatibility_date": "2026-10-26",
-  "assets": {
-    "directory": "./",
-    "not_found_handling": "single-page-application"
-  },
-  "routes": [{ "pattern": "rig.azmuth.dev", "custom_domain": true }]
-}
-JSONC
+cp webhid/update-notice.js "$OUT/update-notice.js"
+node deploy/write-version.mjs "$OUT"
 
 echo "built $OUT"
 echo "preview: python3 -m http.server 8080 --directory $OUT"
-echo "deploy:  npx wrangler deploy --cwd $OUT"
+echo "deploy:  npx wrangler deploy   (uses ./wrangler.jsonc, serves $OUT at rig.rakshak.dev)"

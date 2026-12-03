@@ -8,11 +8,11 @@ credentials-file: /Users/REPLACE/.cloudflared/REPLACE_WITH_TUNNEL_UUID.json
 
 ingress:
   # Needs the keyboard: runs on the Mac, loopback only.
-  - hostname: rig.azmuth.dev
+  - hostname: rig-remote.rakshak.dev
     service: http://127.0.0.1:7311
 
   # Any other app on this machine, one rule each.
-  - hostname: notes.azmuth.dev
+  - hostname: notes.rakshak.dev
     service: http://127.0.0.1:7400
 
   # Apps hosted on a VPS: give them their own DNS record instead of a rule here,
