@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- rig.rakshak.dev opens on a landing page (features, comparison, install,
+  download); the WebHID lighting console moves to `/app/`
 - the WebHID build is live at <https://rig.rakshak.dev>, deployed by Cloudflare
   Workers Builds on every push to `main` from the root `wrangler.jsonc`
 - the WebHID page shows a Reload bar when a newer build is live
