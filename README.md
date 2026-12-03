@@ -15,7 +15,7 @@
 **Lighting, remapping and macros for a Razer keyboard on macOS.**<br>
 No Synapse. No kernel extension. No account.
 
-[Quick start](#quick-start) · [Features](#features) · [Permissions](#permissions) · [How it works](#how-it-works) · [Development](#development)
+[Website](https://rig.rakshak.dev) · [Download](https://github.com/rak1337/Rig/releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Permissions](#permissions) · [How it works](#how-it-works) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -31,8 +31,9 @@ contains no device database at all: no entry for `1532:0209`, no "BlackWidow"
 string anywhere. The protocol, however, has been documented for years by
 OpenRazer, and it is portable.
 
-<!-- TODO(human): add a screenshot or short GIF of the console here, e.g.
-     <img src="assets/console.png" alt="The Rig console" width="100%"> -->
+<img src="assets/console.png" alt="The Rig console: a full keyboard layout above effect, colour and brightness panels" width="100%">
+
+<sub>The browser build of the console at <a href="https://rig.rakshak.dev">rig.rakshak.dev</a>, before a keyboard is linked.</sub>
 
 ## Quick start
 
@@ -362,3 +363,7 @@ MIT, see [LICENSE](LICENSE). Protocol knowledge comes from
 [OpenRazer](https://github.com/openrazer/openrazer) and
 [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB), both GPL-2.0. Rig is an
 independent implementation of the wire format, not a derivative of their code.
+
+---
+
+Built by [Rakshak D S](https://rakshak.dev). MIT licensed: reuse is welcome, as long as the copyright and license notice stay with it.
