@@ -14,8 +14,12 @@ cp assets/social-preview.png "$OUT/social-preview.png"
 cp webhid/hid.js "$OUT/hid.js"
 cp web/app.css "$OUT/app.css"
 cp assets/logo.svg "$OUT/favicon.svg"
-cp web/fonts/Archivo.ttf "$OUT/fonts/archivo.ttf"
-cp web/fonts/IBMPlexMono.ttf "$OUT/fonts/plex-mono.ttf"
+# The web build serves compressed, subset WOFF2 (the binary keeps embedding the TTFs it serves locally).
+cp web/fonts/archivo.woff2 "$OUT/fonts/archivo.woff2"
+cp web/fonts/plex-mono.woff2 "$OUT/fonts/plex-mono.woff2"
+sed -i.bak -e 's|/fonts/archivo.ttf") format("truetype")|/fonts/archivo.woff2") format("woff2")|g' \
+  -e 's|/fonts/plex-mono.ttf") format("truetype")|/fonts/plex-mono.woff2") format("woff2")|g' "$OUT/app.css" "$OUT/index.html"
+rm -f "$OUT/app.css.bak" "$OUT/index.html.bak"
 
 cp webhid/update-notice.js "$OUT/update-notice.js"
 node deploy/write-version.mjs "$OUT"

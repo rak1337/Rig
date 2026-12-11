@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- rig.rakshak.dev serves its fonts as subset WOFF2 (775 KB of TTF down to
+  107 KB); the binary still embeds the TTFs
 - rig.rakshak.dev opens on a landing page (features, comparison, install,
   download); the WebHID lighting console moves to `/app/`
 - the WebHID build is live at <https://rig.rakshak.dev>, deployed by Cloudflare
