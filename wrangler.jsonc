@@ -1,3 +1,4 @@
+// Hosting moved to Vercel (vercel.json) on 2026-12-14: Cloudflare sent visitors in India to its Paris edge. This Worker no longer claims the domain; it stays deployable on workers.dev as a fallback.
 // Static Worker for rig.rakshak.dev: the WebHID lighting build, no server.
 // Cloudflare Workers Builds runs ./deploy/build-webhid.sh on every push to main
 // and deploys dist-webhid/. The native service is never deployed here.
@@ -7,6 +8,5 @@
   "assets": {
     "directory": "./dist-webhid",
     "not_found_handling": "single-page-application"
-  },
-  "routes": [{ "pattern": "rig.rakshak.dev", "custom_domain": true }]
+  }
 }
