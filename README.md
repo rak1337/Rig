@@ -1,4 +1,9 @@
-<div align="center">
+# Rig
+
+Lighting, remapping and macros for a Razer keyboard on macOS. No Synapse, no kernel extension, no account.
+
+**Live:** [rig.rakshak.dev](https://rig.rakshak.dev) (the landing page, with the browser-only console at
+[/app/](https://rig.rakshak.dev/app/)) and the [latest download](https://github.com/rak1337/Rig/releases/latest)
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
@@ -11,15 +16,6 @@
   <img src="https://img.shields.io/badge/Rust-2021-dea584?style=flat-square" alt="Rust 2021">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-44d62c?style=flat-square" alt="MIT"></a>
 </p>
-
-**Lighting, remapping and macros for a Razer keyboard on macOS.**<br>
-No Synapse. No kernel extension. No account.
-
-[Website](https://rig.rakshak.dev) · [Download](https://github.com/rak1337/Rig/releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Permissions](#permissions) · [How it works](#how-it-works) · [Changelog](CHANGELOG.md)
-
-</div>
-
----
 
 Rig talks to the keyboard directly over USB and serves its own console in your
 browser. It is one ~1.8 MB binary with three crate dependencies, nothing to
@@ -94,9 +90,11 @@ Other Razer boards can be tried with `--pid <hex>`. They render with a generic
 layout and may speak a different effect dialect. Reports from other hardware
 are very welcome.
 
-## Install
+## Usage
 
-### From source
+### Install
+
+#### From source
 
 ```sh
 cargo build --release          # → target/release/rig
@@ -108,7 +106,7 @@ Requires Rust 1.77 or newer (CI builds with current stable). `bundle.sh` needs
 only the Xcode command-line tools for `codesign`; if signing fails, the app
 still runs unsigned.
 
-### Prebuilt
+#### Prebuilt
 
 Pushing a `v*` tag builds a release with
 `rig-<tag>-macos-arm64.tar.gz` (the binary), `Rig-<tag>.app.zip` and
@@ -120,7 +118,7 @@ Pushing a `v*` tag builds a release with
 > The app is ad-hoc signed, not notarized, so the first launch of a downloaded
 > copy needs right-click → **Open** (or `xattr -dr com.apple.quarantine Rig.app`).
 
-### Start at login
+#### Start at login
 
 ```sh
 ./target/release/rig --install-login     # or dist/Rig.app/Contents/MacOS/rig --install-login
@@ -131,7 +129,7 @@ This writes `~/Library/LaunchAgents/dev.rakshak.rig.plist` pointing at the
 binary you ran it from. You only need it if you use animated effects or the key
 features; a still look stays on the board without it.
 
-## Permissions
+### Permissions
 
 Two macOS permissions, granted per app in **System Settings → Privacy &
 Security**:
@@ -145,7 +143,7 @@ Rig asks on first use and keeps retrying, so granting while it runs works.
 Lighting works with Input Monitoring alone; without Accessibility the Keys tab
 says exactly what is missing rather than failing silently.
 
-## Ways to run it
+### Ways to run it
 
 | Shape | Lighting | Remaps, macros, hotkeys | Notes |
 | --- | :---: | :---: | --- |
@@ -283,33 +281,6 @@ unused on the TKL, and the spacebar is a single LED at `(5, 7)`.
 
 </details>
 
-## Development
-
-```sh
-cargo test --locked      # renderer, report format, key map: no hardware needed
-cargo run -- --no-open   # run the service without opening a browser tab
-./target/release/rig --test   # with the keyboard attached: static white + firmware read
-```
-
-CI runs `cargo test --locked` and a release build on macOS for every push to
-`main` and every pull request. A `v*` tag runs the same steps, bundles the app
-and publishes the release.
-
-**Releasing:** bump `version` in `Cargo.toml` (the app bundle reads it from
-there), add a `CHANGELOG.md` entry, then tag and push:
-
-```sh
-git tag -a v1.2.3 -m "Rig 1.2.3" && git push origin v1.2.3
-```
-
-The console is plain HTML, CSS and JS in `web/` with no build step. Because it
-is embedded at compile time, rebuild after editing it.
-
-**Sending a change:** keep PRs focused, run `cargo test` first, and add a test
-when you touch `render.rs`, `report.rs` or the key map in `keys.rs`. If you've
-got a board other than the TE Chroma, a `--probe` dump in an issue is one of
-the most useful things you can contribute.
-
 ## Troubleshooting
 
 <details>
@@ -356,6 +327,43 @@ login).
   are not reimplemented here; Rig's remaps and macros run on the Mac.
 - Animated effects are rendered on the Mac and need Rig running; without it the
   board holds the last frame.
+
+## Development
+
+```sh
+cargo test --locked      # renderer, report format, key map: no hardware needed
+cargo run -- --no-open   # run the service without opening a browser tab
+./target/release/rig --test   # with the keyboard attached: static white + firmware read
+```
+
+CI runs `cargo test --locked` and a release build on macOS for every push to
+`main` and every pull request. A `v*` tag runs the same steps, bundles the app
+and publishes the release.
+
+The console is plain HTML, CSS and JS in `web/` with no build step. Because it
+is embedded at compile time, rebuild after editing it.
+
+## Releases and deployment
+
+- The version is in `Cargo.toml` (the app bundle reads it from there), and each release is described in
+  [CHANGELOG.md](CHANGELOG.md).
+- To release, bump the version, add a `CHANGELOG.md` entry, then tag and push. The `v*` tag runs CI, bundles the app and
+  publishes the GitHub release:
+
+  ```sh
+  git tag -a v1.2.3 -m "Rig 1.2.3" && git push origin v1.2.3
+  ```
+
+- rig.rakshak.dev (the landing page and the WebHID console) is a Cloudflare Worker deployed by Cloudflare Workers
+  Builds on every push to `main` from the root `wrangler.jsonc`; [`deploy/README.md`](deploy/README.md) has the
+  details. Open pages show a Reload bar when a newer build is live.
+
+## Contributing
+
+keep PRs focused, run `cargo test` first, and add a test
+when you touch `render.rs`, `report.rs` or the key map in `keys.rs`. If you've
+got a board other than the TE Chroma, a `--probe` dump in an issue is one of
+the most useful things you can contribute.
 
 ## License
 
