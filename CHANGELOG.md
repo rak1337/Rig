@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0
+
 - rig.rakshak.dev serves its fonts as subset WOFF2 (775 KB of TTF down to
   107 KB); the binary still embeds the TTFs
 - rig.rakshak.dev opens on a landing page (features, comparison, install,
@@ -12,6 +14,8 @@
   (`version.json`, written by `deploy/build-webhid.sh`)
 - `deploy/README.md` describes the rakshak.dev setup; the unused
   `deploy/workflows/deploy-static.yml` is gone
+- the README follows the standard layout shared by all rakshak.dev projects, and the
+  repository's website link points at rig.rakshak.dev
 
 ## 1.1.1
 
