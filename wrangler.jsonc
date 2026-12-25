@@ -8,5 +8,7 @@
     "directory": "./dist-webhid",
     "not_found_handling": "single-page-application"
   },
-  "routes": [{ "pattern": "rig.rakshak.dev", "custom_domain": true }]
+  "routes": [{ "pattern": "rig.rakshak.dev", "custom_domain": true }],
+  // Pull requests get a preview build (`wrangler preview`), which needs this block.
+  "previews": {}
 }
