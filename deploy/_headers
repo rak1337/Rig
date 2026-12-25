@@ -1,0 +1,4 @@
+# Fonts are asked for with a hash of the file (?v=, added by build-webhid.sh), so they can be kept for good.
+# Everything else has a fixed address and keeps the default, which checks for changes on every visit.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

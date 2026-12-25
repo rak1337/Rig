@@ -17,10 +17,15 @@ cp assets/logo.svg "$OUT/favicon.svg"
 # The web build serves compressed, subset WOFF2 (the binary keeps embedding the TTFs it serves locally).
 cp web/fonts/archivo.woff2 "$OUT/fonts/archivo.woff2"
 cp web/fonts/plex-mono.woff2 "$OUT/fonts/plex-mono.woff2"
-sed -i.bak -e 's|/fonts/archivo.ttf") format("truetype")|/fonts/archivo.woff2") format("woff2")|g' \
-  -e 's|/fonts/plex-mono.ttf") format("truetype")|/fonts/plex-mono.woff2") format("woff2")|g' "$OUT/app.css" "$OUT/index.html"
+# Each font address carries a hash of the file, so deploy/_headers can let browsers keep it for a year.
+hash() { node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1])).digest("hex").slice(0, 10))' "$1"; }
+for font in archivo plex-mono; do
+  v="$(hash "$OUT/fonts/$font.woff2")"
+  sed -i.bak -e "s|/fonts/$font.ttf\") format(\"truetype\")|/fonts/$font.woff2?v=$v\") format(\"woff2\")|g" "$OUT/app.css" "$OUT/index.html"
+done
 rm -f "$OUT/app.css.bak" "$OUT/index.html.bak"
 
+cp deploy/_headers "$OUT/_headers"
 cp webhid/update-notice.js "$OUT/update-notice.js"
 node deploy/write-version.mjs "$OUT"
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
+  hash, so a changed font still arrives at once
+
 ## 1.2.0
 
 - rig.rakshak.dev serves its fonts as subset WOFF2 (775 KB of TTF down to
