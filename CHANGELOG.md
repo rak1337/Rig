@@ -7,6 +7,7 @@
 - other websites can no longer call Rig's API. Any page open in the browser could
   change the lights, import a backup or play a macro as real keystrokes. Rig now
   answers only its own pages, and scripts have to send `Content-Type: application/json`
+- a preset from an imported backup can't run a script through its colour
 
 ## 1.2.0
 
