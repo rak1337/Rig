@@ -17,8 +17,6 @@ pub struct Settings {
     pub c2: (u8, u8, u8),
     /// 1..=4, the same scale the hardware effects use.
     pub speed: f32,
-    /// 0..=1
-    pub brightness: f32,
     pub direction: u8,
     pub breath: String,
     /// Blank the board after this many seconds without input (0 = never).
@@ -36,7 +34,6 @@ impl Default for Settings {
             c1: (255, 255, 255),
             c2: (10, 132, 255),
             speed: 2.0,
-            brightness: 1.0,
             direction: 1,
             breath: "single".into(),
             idle_seconds: 0,
@@ -70,9 +67,9 @@ fn scale(color: (f32, f32, f32), settings: &Settings) -> (u8, u8, u8) {
         (normalised.powf(gamma) * gain.clamp(0.2, 2.5) * 255.0).clamp(0.0, 255.0) as u8
     };
     (
-        channel(color.0 * settings.brightness, settings.gain.0),
-        channel(color.1 * settings.brightness, settings.gain.1),
-        channel(color.2 * settings.brightness, settings.gain.2),
+        channel(color.0, settings.gain.0),
+        channel(color.1, settings.gain.1),
+        channel(color.2, settings.gain.2),
     )
 }
 

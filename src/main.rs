@@ -18,7 +18,6 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 const INDEX_HTML: &str = include_str!("../web/index.html");
 const APP_CSS: &str = include_str!("../web/app.css");
 const APP_JS: &str = include_str!("../web/app.js");
-const WEBHID_HTML: &str = include_str!("../web/webhid.html");
 const FONT_ARCHIVO: &[u8] = include_bytes!("../web/fonts/Archivo.ttf");
 const FONT_MONO: &[u8] = include_bytes!("../web/fonts/IBMPlexMono.ttf");
 const FAVICON_SVG: &str = include_str!("../assets/logo.svg");
@@ -44,20 +43,11 @@ struct LightState {
     driver: bool,
     game_mode: bool,
     macro_mode: bool,
-    #[serde(default)]
     idle_minutes: u32,
-    #[serde(default = "one")]
     gamma: f32,
-    #[serde(default = "one")]
     gain_r: f32,
-    #[serde(default = "one")]
     gain_g: f32,
-    #[serde(default = "one")]
     gain_b: f32,
-}
-
-fn one() -> f32 {
-    1.0
 }
 
 impl Default for LightState {
@@ -224,7 +214,6 @@ impl App {
                 renderer.c1 = parse_color(&state.color).unwrap_or((255, 255, 255));
                 renderer.c2 = parse_color(&state.color2).unwrap_or((10, 132, 255));
                 renderer.speed = state.speed.max(1) as f32;
-                renderer.brightness = 1.0;
                 renderer.direction = state.direction;
                 renderer.breath = state.breath.clone();
                 renderer.idle_seconds = state.idle_minutes.saturating_mul(60);
@@ -367,7 +356,7 @@ impl App {
     }
 }
 
-fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<String, String> {
+fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String> {
     if state.driver {
         check(keyboard.exchange(&report::device_mode(0x03))?, "driver mode")?;
     }
@@ -387,10 +376,9 @@ fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<String, St
         "paint" => push_paint(keyboard, state)?,
         // Everything else is drawn by the render thread; sending a firmware
         // effect here would fight it.
-        effect if render::is_software(effect) => {}
-        other => return Err(format!("unknown effect {other:?}")),
+        _ => {}
     }
-    Ok(String::new())
+    Ok(())
 }
 
 fn push_paint(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String> {
@@ -922,9 +910,6 @@ fn main() {
                 }
                 respond_json(request, &serde_json::json!({"ok": true}), 200);
             }
-            (Method::Get, "/webhid") => {
-                respond_bytes(request, WEBHID_HTML.as_bytes().to_vec(), "text/html; charset=utf-8")
-            }
             (Method::Get, "/api/log") => {
                 let logs = app.logs.lock().unwrap().clone();
                 respond_json(request, &logs, 200);
@@ -1262,13 +1247,11 @@ fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
 fn spawn_renderer(app: Arc<App>) {
     std::thread::spawn(move || {
         let started = std::time::Instant::now();
-        let mut pushed_effect = String::new();
         let mut next_open = std::time::Instant::now();
 
         loop {
             let settings = app.renderer.lock().unwrap().clone();
             if !settings.active {
-                pushed_effect.clear();
                 // Offscreen: report black rather than the last frame drawn.
                 let mut stored = app.frame.lock().unwrap();
                 if is_lit(&stored) {
@@ -1304,7 +1287,6 @@ fn spawn_renderer(app: Arc<App>) {
             // selected while this frame was being computed, pushing it would
             // drag the board back into custom-frame mode and kill that effect.
             if !app.renderer.lock().unwrap().active {
-                pushed_effect.clear();
                 drop(guard);
                 continue;
             }
@@ -1321,7 +1303,6 @@ fn spawn_renderer(app: Arc<App>) {
                 // when any other effect command lands, and a dropped frame would
                 // otherwise leave the keyboard frozen on the last one.
                 let _ = keyboard.exchange(&report::custom_effect());
-                pushed_effect = settings.effect.clone();
 
                 for row in 0..render::ROWS {
                     let cells = &frame[row * render::COLS..(row + 1) * render::COLS];

@@ -175,12 +175,10 @@ const CAP_BASE = [27, 31, 33];
 const HAS_SPEED = new Set([
   "wave", "spectrum", "breath", "fire", "starlight", "ripple", "gradient", "marquee", "comet",
 ]);
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const dom = {
   keyboard: document.getElementById("keyboard"),
   studioKeyboard: document.getElementById("studio-keyboard"),
-  ambient: document.getElementById("ambient"),
   studioAmbient: document.getElementById("studio-ambient"),
   chipLed: document.getElementById("chip-led"),
   chipStatus: document.getElementById("chip-status"),
@@ -270,7 +268,6 @@ let state = {
   gain_b: 1,
 };
 let presets = [];
-let firmware = null;
 let tool = "brush";
 let boards = [];
 let applyTimer = null;
@@ -337,7 +334,6 @@ function rgbToHsv([r, g, b]) {
 /* ------------------------------------------------------------- color wheel */
 
 const picker = { h: 20, s: 0.85, v: 1 };
-let wheelContext = null;
 
 const WHEEL = { size: 176, outer: 86, inner: 63, square: 82 };
 
@@ -350,7 +346,6 @@ function drawWheel() {
     canvas.height = WHEEL.size * dpr;
   }
   const ctx = canvas.getContext("2d");
-  wheelContext = ctx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, WHEEL.size, WHEEL.size);
 
@@ -388,10 +383,6 @@ function drawWheel() {
           c + Math.sin(angle) * ((WHEEL.outer + WHEEL.inner) / 2), 6, 0, Math.PI * 2);
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.strokeStyle = "rgba(0,0,0,.55)";
-  ctx.lineWidth = 1;
   ctx.stroke();
 }
 
@@ -528,9 +519,9 @@ function buildBoard(svg, device) {
       );
       main.textContent = label;
       group.append(main);
-      keys.push({ code, cap, tint, edge, legend: main, group, x, width: w });
+      keys.push({ code, tint, edge, legend: main, group });
     } else {
-      keys.push({ code, cap, tint, edge, legend: null, group, x, width: w });
+      keys.push({ code, tint, edge, legend: null, group });
     }
 
     if (shift) {
@@ -565,16 +556,13 @@ function buildBoard(svg, device) {
 
   svg.replaceChildren(frag);
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  return { keys, plate: deck };
+  return { keys };
 }
 
 /// Lighting preview: the caps are translucent, so the key's colour shows through
 /// the cap and lights its legend. No separate light bar.
 function paintKey(entry, color, intensity) {
-  const hex = rgbToHex(color);
   // Light only passes through the legend: no cap wash, no rim, no spill.
-  entry.tint.style.opacity = "0";
-  entry.edge.style.opacity = "0";
   if (entry.legend) {
     entry.legend.style.fill = intensity > 0.02
       ? rgbToHex(mix([255, 255, 255], color, 0.62))
@@ -599,7 +587,7 @@ function paintKeyEditing(entry, color, painted) {
 
 /* ---------------------------------------------------------------- preview */
 
-function keyColors(now) {
+function keyColors() {
   const colors = new Map();
 
   for (const entry of boards[0].keys) {
@@ -640,23 +628,20 @@ function keyColors(now) {
   return colors;
 }
 
-function render(now = 0) {
+function render() {
   if (!boards.length) return;
 
   if (currentView === "lighting") {
-    const colors = keyColors(now);
+    const colors = keyColors();
     for (const entry of boards[0].keys) {
       const value = colors.get(entry.code) || { color: CAP_BASE, intensity: 0 };
       paintKey(entry, value.color, value.intensity);
     }
-    boards[0].plate.style.fill = "";
-    dom.ambient.style.opacity = "0";
   } else if (currentView === "studio") {
     for (const entry of boards[1].keys) {
       const hex = state.paint[entry.group.dataset.cell];
       paintKeyEditing(entry, hex ? hexToRgb(hex) : CAP_BASE, Boolean(hex));
     }
-    boards[1].plate.style.fill = "";
     dom.studioAmbient.style.opacity = "0.08";
   }
 
@@ -669,26 +654,17 @@ function labelFor(id) {
   return (EFFECTS.find((effect) => effect.id === id) || EFFECTS[0]).name;
 }
 
-const ANIMATED = new Set(["spectrum", "wave", "breath", "reactive"]);
 let currentView = "lighting";
 let frameHandle = null;
 let dirty = true;
 
-function wantsMotion() {
-  return ANIMATED.has(state.effect)
-    && !reducedMotion.matches
-    && !document.hidden
-    && currentView === "lighting";
-}
-
-function tick(now) {
+function tick() {
   frameHandle = null;
   if (!ready) return;
-  if (dirty || wantsMotion()) {
-    render(now);
+  if (dirty) {
+    render();
     dirty = false;
   }
-  if (wantsMotion()) frameHandle = requestAnimationFrame(tick);
 }
 
 /// Ask for one paint on the next frame instead of painting synchronously in
@@ -783,7 +759,6 @@ function apply({ immediate = false } = {}) {
 function updateFromServer(data) {
   if (!data) return;
   if (typeof data.revision === "number") lastRevision = data.revision;
-  if (data.firmware) firmware = data.firmware;
   if (data.presets) presets = data.presets;
   setStatus(data.connected, data.firmware, data.error);
   if (data.error) showAlert(data.error);
@@ -1388,8 +1363,6 @@ function bind() {
         updateFromServer(data);
       });
   });
-
-  reducedMotion.addEventListener("change", () => render());
 }
 
 function buildPalette() {
@@ -1570,8 +1543,6 @@ function renderProfiles() {
 /* -------------------------------------------------------------------- boot */
 
 async function boot() {
-  report("boot: start");
-
   const missing = Object.entries(dom).filter(([, el]) => !el).map(([name]) => name);
   if (missing.length) report(`boot: missing elements: ${missing.join(", ")}`);
 
@@ -1599,26 +1570,10 @@ async function boot() {
     report(`build failed: ${err.message} | ${String(err.stack).split("\n")[1] || ""}`);
   }
   ready = boards.length > 0;
-  requestAnimationFrame(() => {
-    const box = dom.keyboard.getBoundingClientRect();
-    report(
-      `layout: boards=${boards.length} keys=${boards[0]?.keys.length ?? 0} ` +
-      `children=${dom.keyboard.children.length} box=${Math.round(box.width)}x${Math.round(box.height)} ` +
-      `viewBox=${dom.keyboard.getAttribute("viewBox")}`,
-    );
-    // A collapsed or zero-height box renders nothing; force a box so the board
-    // is at least visible while the real cause is found.
-    if (box.height < 40 || box.width < 40) {
-      dom.keyboard.style.height = "300px";
-      dom.keyboard.style.width = "100%";
-      report("layout: applied height fallback");
-    }
-  });
 
   if (data?.state) state = { ...state, ...data.state };
   if (data?.device) showDevice(data.device);
   presets = data?.presets || [];
-  firmware = data?.firmware ?? null;
 
   syncAll();
   renderPresets();

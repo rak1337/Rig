@@ -119,7 +119,7 @@ def mark(px, off, glow=True):
         bloom.putalpha(bloom.getchannel("A").point(lambda a: int(a * 0.55)))
         out = Image.alpha_composite(out, bloom)
     out = Image.alpha_composite(out, keys)
-    return out.crop((0, 0, full, full)), pad
+    return out, pad
 
 
 def icon(size):
@@ -170,7 +170,7 @@ def font(size, weight):
     return face
 
 
-def lockup(width, height, dark, scale=2, tagline=True):
+def lockup(width, height, dark, scale=2):
     """Mark + wordmark + tagline, for the README hero and the social card."""
     w, h = width * scale, height * scale
     bg, ink = (BG_DARK, INK_DARK) if dark else (BG_LIGHT, INK_LIGHT)
@@ -197,21 +197,20 @@ def lockup(width, height, dark, scale=2, tagline=True):
     text_x = glyph_x + px + round(px * 0.32)
     title = font(round(px * 0.62), "ExtraBold")
     draw.text((text_x, glyph_y - round(px * 0.04)), "RIG", font=title, fill=(*ink, 255), anchor="la")
-    if tagline:
-        draw.text(
-            (text_x + round(px * 0.02), glyph_y + round(px * 0.70)),
-            "keyboard control for macOS",
-            font=font(round(px * 0.17), "Medium"),
-            fill=(*sub, 255),
-        )
-        rule_y = glyph_y + px - round(px * 0.03)
-        rule = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        rd = ImageDraw.Draw(rule)
-        rd.rectangle([text_x, rule_y, w - glyph_x, rule_y + scale - 1],
-                     fill=(*(ink if dark else (0, 0, 0)), 26))
-        rd.rectangle([text_x, rule_y - scale, text_x + round(px * 0.55), rule_y + scale - 1],
-                     fill=(*GREEN, 255))
-        canvas = Image.alpha_composite(canvas, rule)
+    draw.text(
+        (text_x + round(px * 0.02), glyph_y + round(px * 0.70)),
+        "keyboard control for macOS",
+        font=font(round(px * 0.17), "Medium"),
+        fill=(*sub, 255),
+    )
+    rule_y = glyph_y + px - round(px * 0.03)
+    rule = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rule)
+    rd.rectangle([text_x, rule_y, w - glyph_x, rule_y + scale - 1],
+                 fill=(*(ink if dark else (0, 0, 0)), 26))
+    rd.rectangle([text_x, rule_y - scale, text_x + round(px * 0.55), rule_y + scale - 1],
+                 fill=(*GREEN, 255))
+    canvas = Image.alpha_composite(canvas, rule)
     return canvas.convert("RGB")
 
 

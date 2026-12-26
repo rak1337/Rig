@@ -130,17 +130,14 @@ impl Shared {
     }
 }
 
-#[derive(Clone)]
 pub struct Engine {
     shared: Arc<Shared>,
-    running: Arc<Mutex<bool>>,
 }
 
 impl Engine {
     pub fn new() -> Engine {
         Engine {
             shared: Arc::new(Shared::default()),
-            running: Arc::new(Mutex::new(false)),
         }
     }
 
@@ -149,11 +146,6 @@ impl Engine {
     }
 
     pub fn start(&self) {
-        let mut running = self.running.lock().unwrap();
-        if *running {
-            return;
-        }
-        *running = true;
         let shared = Arc::clone(&self.shared);
         std::thread::spawn(move || {
             let context = Arc::into_raw(shared) as *mut c_void;

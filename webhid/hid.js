@@ -74,7 +74,6 @@ const ANIMATED = new Set(["wave", "spectrum", "breath", "reactive", "fire", "sta
 const state = { effect: "static", color: "#ff5a1f", brightness: 80, speed: 2, direction: 1 };
 let device = null;
 let keys = [];
-let drawing = { plate: null };
 
 /* ------------------------------------------------------------------ reports */
 
@@ -108,8 +107,6 @@ const hexToRgb = (hex) => {
   return [parseInt(v.slice(0, 2), 16) || 0, parseInt(v.slice(2, 4), 16) || 0,
     parseInt(v.slice(4, 6), 16) || 0];
 };
-const rgbToHex = (rgb) =>
-  "#" + rgb.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const mul = (c, t) => [c[0] * t, c[1] * t, c[2] * t];
 
@@ -241,7 +238,6 @@ function buildBoard() {
     width: BOARD_W + 22, height: BOARD_H + 22, rx: 10,
   })) deck.setAttribute(key, value);
   frag.append(deck);
-  drawing.plate = deck;
 
   const layer = document.createElementNS(ns, "g");
   layer.setAttribute("transform", `translate(${CASE.pad} ${CASE.top})`);
