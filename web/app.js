@@ -1040,7 +1040,7 @@ function bind() {
   bindCalibration(dom.gainB, dom.gainBOut, "gain_b", 0.01);
 
   dom.idle.addEventListener("change", () => {
-    state.idle_minutes = Math.max(0, Math.min(180, Number(dom.idle.value) || 0));
+    state.idle_minutes = Math.max(0, Math.min(180, Math.round(Number(dom.idle.value)) || 0));
     syncIdle();
     apply({ immediate: true });
   });
