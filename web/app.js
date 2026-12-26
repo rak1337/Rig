@@ -277,6 +277,7 @@ let keysTimer = null;
 let keysData = { trusted: false, recording: false, steps: 0, remaps: [], macros: [] };
 let profilesData = { active: null, frontmost: null, profiles: [] };
 let device = { layout: "tkl", per_key: true, logo: true };
+let recordNote = "";
 let lastRevision = 0;
 let lastApplyAt = 0;
 let ready = false;
@@ -1241,7 +1242,7 @@ function bind() {
         method: "POST",
         body: JSON.stringify({ name: dom.macroName.value.trim() }),
       }).then((data) => {
-        if (data.error) dom.recordStatus.textContent = data.error;
+        if (data.error) recordNote = "Nothing was recorded.";
         else dom.macroName.value = "";
         return request("/api/keys");
       }).then((data) => {
@@ -1249,6 +1250,7 @@ function bind() {
         renderKeys();
       });
     } else {
+      recordNote = "";
       request("/api/keys/record/start", { method: "POST" }).then((data) => {
         keysData = data;
         renderKeys();
@@ -1504,12 +1506,14 @@ function renderKeys() {
 
   dom.recordToggle.textContent = keysData.recording ? "Stop" : "Record";
   dom.recordToggle.classList.toggle("recording", keysData.recording);
-  dom.recordStatus.hidden = !keysData.recording && capture !== "bind";
+  dom.recordStatus.hidden = !keysData.recording && capture !== "bind" && !recordNote;
   if (capture === "bind") {
     dom.recordStatus.textContent = "Press the key that should run this macro…";
   } else if (keysData.recording) {
     dom.recordStatus.textContent =
       `Recording — ${keysData.steps} key events captured so far.`;
+  } else {
+    dom.recordStatus.textContent = recordNote;
   }
 }
 
