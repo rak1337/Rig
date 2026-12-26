@@ -16,6 +16,7 @@
 - the Speed control shows for Wave, Spectrum and Breathing, and no longer for Reactive and
   Typing, which ignore it
 - stopping a macro recording with no keys pressed now says so
+- remaps show the bracket keys as `[` and `]`, not "Bracket left" and "Bracket right"
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 

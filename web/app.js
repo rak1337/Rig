@@ -153,6 +153,8 @@ function keyLabel(keycode) {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   return code
+    .replace("BracketLeft", "[")
+    .replace("BracketRight", "]")
     .replace("Arrow", "")
     .replace("Left", " left")
     .replace("Right", " right")
@@ -163,8 +165,6 @@ function keyLabel(keycode) {
     .replace("Comma", ",")
     .replace("Period", ".")
     .replace("Slash", "/")
-    .replace("BracketLeft", "[")
-    .replace("BracketRight", "]")
     .replace("Backslash", "\\")
     .replace("Minus", "-")
     .replace("Equal", "=");
