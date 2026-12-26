@@ -9,7 +9,7 @@ mod report;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
@@ -132,6 +132,14 @@ struct Stored {
 }
 
 impl Stored {
+    fn fresh() -> Stored {
+        Stored {
+            next_id: 1,
+            next_profile: 1,
+            ..Stored::default()
+        }
+    }
+
     /// Keep new ids clear of the ones in use, which an import can bring along.
     fn skip_used_ids(&mut self) {
         let after = |next: u64, used: Option<u64>| next.max(used.map_or(1, |id| id.saturating_add(1)));
@@ -158,19 +166,14 @@ struct App {
 
 impl App {
     fn load(pid: u16) -> App {
-        let stored = std::fs::read_to_string(store_path())
-            .ok()
-            .and_then(|raw| serde_json::from_str::<Stored>(&raw).ok())
-            .unwrap_or_else(|| Stored {
-                state: LightState::default(),
-                presets: Vec::new(),
-                next_id: 1,
-                keys: KeysStore::default(),
-                profiles: Vec::new(),
-                next_profile: 1,
-                active_profile: None,
-                revision: 0,
-            });
+        let stored = match read_store(&store_path()) {
+            Ok(stored) => stored,
+            Err(err) => {
+                // Starting anyway would write defaults over the file on the next save.
+                eprintln!("rig: {err}");
+                std::process::exit(1);
+            }
+        };
         App {
             stored: Mutex::new(stored),
             keyboard: Mutex::new(None),
@@ -422,6 +425,36 @@ fn parse_color(value: &str) -> Option<(u8, u8, u8)> {
     let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
     let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
     Some((r, g, b))
+}
+
+/// The saved state, or a fresh one. A file that is there but unreadable is moved
+/// aside first, so the next save cannot overwrite what may still be rescued.
+fn read_store(path: &Path) -> Result<Stored, String> {
+    let problem = match std::fs::read_to_string(path) {
+        Ok(raw) => match serde_json::from_str::<Stored>(&raw) {
+            Ok(stored) => return Ok(stored),
+            Err(err) => err.to_string(),
+        },
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Stored::fresh()),
+        Err(err) => err.to_string(),
+    };
+
+    let aside = (1u32..)
+        .map(|n| path.with_file_name(format!("state.unreadable-{n}.json")))
+        .find(|aside| !aside.exists())
+        .expect("an unused name");
+    std::fs::rename(path, &aside).map_err(|err| {
+        format!(
+            "could not read {} ({problem}) or move it aside ({err}); move it away and start again",
+            path.display()
+        )
+    })?;
+    eprintln!(
+        "rig: could not read the saved state: {problem}\n\
+         starting fresh; your old file is kept at {}",
+        aside.display()
+    );
+    Ok(Stored::fresh())
 }
 
 fn store_path() -> PathBuf {
@@ -1435,5 +1468,29 @@ mod tests {
         stored.next_id = 40;
         stored.skip_used_ids();
         assert_eq!(stored.next_id, 40);
+    }
+
+    #[test]
+    fn an_unreadable_state_file_is_kept() {
+        let dir = std::env::temp_dir().join(format!("rig-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("state.json");
+
+        assert_eq!(read_store(&path).unwrap().next_id, 1, "no file is a fresh start");
+
+        for (n, broken) in ["{\"presets\": [", "not json"].iter().enumerate() {
+            std::fs::write(&path, broken).unwrap();
+            assert!(read_store(&path).unwrap().presets.is_empty());
+            assert!(!path.exists());
+            let aside = dir.join(format!("state.unreadable-{}.json", n + 1));
+            assert_eq!(std::fs::read_to_string(aside).unwrap(), *broken);
+        }
+
+        let mut saved = Stored::fresh();
+        saved.next_id = 7;
+        std::fs::write(&path, serde_json::to_string(&saved).unwrap()).unwrap();
+        assert_eq!(read_store(&path).unwrap().next_id, 7);
+        assert!(path.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

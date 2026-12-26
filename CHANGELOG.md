@@ -7,6 +7,8 @@
 - a colour that isn't six hex digits falls back to the default; an accented letter in one could crash Rig
 - after importing a backup, a new preset, profile or macro gets its own id. It used to
   share one with an imported item, so deleting one deleted both
+- if the saved state can't be read, Rig keeps it as `state.unreadable-1.json` next to
+  `state.json` and says so. It used to start empty and overwrite your presets and macros
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 
