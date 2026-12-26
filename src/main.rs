@@ -433,7 +433,10 @@ fn parse_color(value: &str) -> Option<(u8, u8, u8)> {
 fn read_store(path: &Path) -> Result<Stored, String> {
     let problem = match std::fs::read_to_string(path) {
         Ok(raw) => match serde_json::from_str::<Stored>(&raw) {
-            Ok(stored) => return Ok(stored),
+            Ok(mut stored) => {
+                stored.skip_used_ids();
+                return Ok(stored);
+            }
             Err(err) => err.to_string(),
         },
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Stored::fresh()),
