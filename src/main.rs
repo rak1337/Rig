@@ -26,9 +26,7 @@ const FAVICON_SVG: &str = include_str!("../assets/logo.svg");
 const DEFAULT_PORT: u16 = 7311;
 const PRODUCT_ID: u16 = devices::DEFAULT_PID;
 
-// ---------------------------------------------------------------------------
 // state
-// ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -458,9 +456,7 @@ fn store_path() -> PathBuf {
         .join("state.json")
 }
 
-// ---------------------------------------------------------------------------
 // payloads
-// ---------------------------------------------------------------------------
 
 #[derive(Serialize)]
 struct Payload {
@@ -527,9 +523,7 @@ struct IdRequest {
     id: u64,
 }
 
-// ---------------------------------------------------------------------------
 // http
-// ---------------------------------------------------------------------------
 
 fn json_header() -> Header {
     Header::from_bytes(&b"Content-Type"[..], &b"application/json; charset=utf-8"[..]).unwrap()
@@ -1142,9 +1136,7 @@ fn smoke_test(pid: u16) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
 // diagnostics and login item
-// ---------------------------------------------------------------------------
 
 fn probe(pid: u16) -> Result<(), String> {
     let keyboard = hid::Keyboard::open(pid)?;
@@ -1242,9 +1234,7 @@ fn uninstall_login() -> Result<(), String> {
     }
 }
 
-// ---------------------------------------------------------------------------
 // animation thread
-// ---------------------------------------------------------------------------
 
 fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
     frame.iter().any(|cell| *cell != (0, 0, 0))
@@ -1324,9 +1314,7 @@ fn spawn_renderer(app: Arc<App>) {
     });
 }
 
-// ---------------------------------------------------------------------------
 // frontmost-app watcher
-// ---------------------------------------------------------------------------
 
 fn spawn_watcher(app: Arc<App>) {
     std::thread::spawn(move || {
@@ -1347,9 +1335,7 @@ fn spawn_watcher(app: Arc<App>) {
     });
 }
 
-// ---------------------------------------------------------------------------
 // request helpers
-// ---------------------------------------------------------------------------
 
 fn query_param(url: &str, name: &str) -> Option<String> {
     let (_, query) = url.split_once('?')?;
@@ -1402,9 +1388,7 @@ fn random_token() -> String {
     )
 }
 
-// ---------------------------------------------------------------------------
 // global hotkeys
-// ---------------------------------------------------------------------------
 
 fn spawn_hotkeys(app: Arc<App>) {
     std::thread::spawn(move || loop {

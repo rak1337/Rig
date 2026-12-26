@@ -295,7 +295,6 @@ mod tests {
         assert!(bent < linear, "gamma 2 should darken a midtone");
 
         s.c1 = (255, 0, 0);
-        s.gamma = 2.0;
         assert_eq!(frame(&s, 0.0, &[])[0].0, 255);
     }
 

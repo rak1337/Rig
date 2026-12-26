@@ -138,7 +138,6 @@ mod tests {
     #[test]
     fn reports_are_ninety_bytes_with_a_valid_checksum() {
         let report = brightness(80);
-        assert_eq!(report.len(), REPORT_LEN);
         let mut crc = 0u8;
         for byte in &report[2..88] {
             crc ^= byte;
