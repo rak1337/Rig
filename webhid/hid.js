@@ -338,6 +338,7 @@ async function connect() {
       device = candidate;
       setStatus(true, `${candidate.productName} · fw ${bytes[8]}.${String(bytes[9]).padStart(2, "0")}`);
       await candidate.sendFeatureReport(0, driverMode());
+      restart();
       return;
     } catch {
       /* this interface refuses writes — try the next one */

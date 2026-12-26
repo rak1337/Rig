@@ -20,6 +20,8 @@
 - the console names the keyboard you chose with `--pid`, not always the TE Chroma
 - the Device tab says that remaps and macros run on the Mac, as the Keys tab does
 - rig.rakshak.dev/app: brightness is applied once. At 50 the keyboard was lit at about 25
+- rig.rakshak.dev/app: a still effect such as Static reaches the keyboard as soon as you
+  connect it
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 
