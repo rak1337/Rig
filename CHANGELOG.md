@@ -4,6 +4,7 @@
 
 - Rig no longer crashes when the keyboard isn't plugged in
 - the preview goes dark after a bright effect such as white Static; some colours used to stay
+- a colour that isn't six hex digits falls back to the default; an accented letter in one could crash Rig
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 

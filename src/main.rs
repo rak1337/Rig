@@ -403,7 +403,7 @@ fn check(response: [u8; 90], what: &str) -> Result<(), String> {
 
 fn parse_color(value: &str) -> Option<(u8, u8, u8)> {
     let hex = value.trim_start_matches('#');
-    if hex.len() != 6 {
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
     let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
@@ -1394,5 +1394,14 @@ mod tests {
         assert!(is_lit(&[(0, 0, 0), (128, 128, 0)]));
         assert!(is_lit(&[(255, 255, 255)]));
         assert!(!is_lit(&[(0, 0, 0); 3]));
+    }
+
+    #[test]
+    fn only_six_hex_digits_are_a_colour() {
+        assert_eq!(parse_color("#0a84FF"), Some((10, 132, 255)));
+        // Six bytes, with a character across the first cut.
+        assert_eq!(parse_color("a\u{e9}abc"), None);
+        assert_eq!(parse_color("+1+2+3"), None);
+        assert_eq!(parse_color("#fff"), None);
     }
 }
