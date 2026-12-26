@@ -916,13 +916,16 @@ function renderPresets() {
     card.className = "preset-card";
     card.dataset.id = String(preset.id);
     card.innerHTML = `
-      <span class="preset-preview" style="--c:${preset.state.color}"><i></i>
-        <span>${preset.state.color.toUpperCase()}</span></span>
+      <span class="preset-preview"><i></i><span></span></span>
       <span class="preset-meta">
         <span class="preset-name"></span>
         <span class="preset-effect">${escapeHtml(labelFor(preset.state.effect))}</span>
       </span>
       <span class="preset-remove" role="button" tabindex="0" aria-label="Delete preset">×</span>`;
+    // An imported backup can hold any text here, so none of it goes in as markup.
+    const preview = card.querySelector(".preset-preview");
+    preview.style.setProperty("--c", preset.state.color);
+    preview.querySelector("span").textContent = preset.state.color.toUpperCase();
     card.querySelector(".preset-name").textContent = preset.name;
     frag.append(card);
   }

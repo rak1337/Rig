@@ -1,5 +1,6 @@
 mod devices;
 mod frontmost;
+mod guard;
 mod hid;
 mod input;
 mod keys;
@@ -642,6 +643,17 @@ fn main() {
     }
 
     for mut request in store.incoming_requests() {
+        if let Some((status, reason)) = guard::refusal(
+            request.method(),
+            header_value(&request, "Host").as_deref(),
+            header_value(&request, "Origin").as_deref(),
+            header_value(&request, "Content-Type").as_deref(),
+            token.is_some(),
+        ) {
+            respond_json(request, &serde_json::json!({ "error": reason }), status);
+            continue;
+        }
+
         if let Some(expected) = token.as_deref() {
             let url_now = request.url().to_string();
             let supplied = query_param(&url_now, "t")
@@ -1308,6 +1320,14 @@ fn query_param(url: &str, name: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn header_value(request: &tiny_http::Request, name: &'static str) -> Option<String> {
+    request
+        .headers()
+        .iter()
+        .find(|header| header.field.equiv(name))
+        .map(|header| header.value.as_str().trim().to_string())
 }
 
 fn cookie_value(request: &tiny_http::Request, name: &str) -> Option<String> {
