@@ -214,9 +214,7 @@ impl App {
     /// Push the state to the keyboard. Returns the firmware string on success.
     fn apply(&self, state: &LightState) -> Result<String, String> {
         let mut guard = self.keyboard.lock().unwrap();
-        if guard.is_none() {
-            *guard = Some(hid::Keyboard::open(self.pid)?);
-        }
+        // Before the keyboard is opened, so the preview follows without one.
         {
             let mut renderer = self.renderer.lock().unwrap();
             if render::is_software(&state.effect) {
@@ -234,6 +232,9 @@ impl App {
             } else {
                 renderer.active = false;
             }
+        }
+        if guard.is_none() {
+            *guard = Some(hid::Keyboard::open(self.pid)?);
         }
 
         let outcome = push_state(guard.as_ref().expect("just opened"), state);
