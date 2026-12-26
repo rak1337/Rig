@@ -1193,6 +1193,10 @@ fn uninstall_login() -> Result<(), String> {
 // animation thread
 // ---------------------------------------------------------------------------
 
+fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
+    frame.iter().any(|cell| *cell != (0, 0, 0))
+}
+
 fn spawn_renderer(app: Arc<App>) {
     std::thread::spawn(move || {
         let started = std::time::Instant::now();
@@ -1205,7 +1209,7 @@ fn spawn_renderer(app: Arc<App>) {
                 pushed_effect.clear();
                 // Offscreen: report black rather than the last frame drawn.
                 let mut stored = app.frame.lock().unwrap();
-                if stored.iter().any(|(r, g, b)| *r + *g + *b > 0) {
+                if is_lit(&stored) {
                     *stored = vec![(0, 0, 0); render::CELLS];
                 }
                 drop(stored);
@@ -1378,4 +1382,17 @@ fn spawn_hotkeys(app: Arc<App>) {
         }
         std::thread::sleep(Duration::from_millis(80));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bright_frame_counts_as_lit() {
+        // The channels add up to 256 and 765, more than a byte holds.
+        assert!(is_lit(&[(0, 0, 0), (128, 128, 0)]));
+        assert!(is_lit(&[(255, 255, 255)]));
+        assert!(!is_lit(&[(0, 0, 0); 3]));
+    }
 }
