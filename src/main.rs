@@ -131,6 +131,18 @@ struct Stored {
     revision: u64,
 }
 
+impl Stored {
+    /// Keep new ids clear of the ones in use, which an import can bring along.
+    fn skip_used_ids(&mut self) {
+        let after = |next: u64, used: Option<u64>| next.max(used.map_or(1, |id| id.saturating_add(1)));
+        self.next_id = after(self.next_id, self.presets.iter().map(|item| item.id).max());
+        self.next_profile =
+            after(self.next_profile, self.profiles.iter().map(|item| item.id).max());
+        self.keys.next_macro =
+            after(self.keys.next_macro, self.keys.macros.iter().map(|item| item.id).max());
+    }
+}
+
 struct App {
     stored: Mutex<Stored>,
     keyboard: Mutex<Option<hid::Keyboard>>,
@@ -891,6 +903,7 @@ fn main() {
                     stored.presets = backup.presets;
                     stored.profiles = backup.profiles;
                     stored.keys = backup.keys;
+                    stored.skip_used_ids();
                     stored.revision += 1;
                 }
                 app.sync_remaps();
@@ -1403,5 +1416,24 @@ mod tests {
         assert_eq!(parse_color("a\u{e9}abc"), None);
         assert_eq!(parse_color("+1+2+3"), None);
         assert_eq!(parse_color("#fff"), None);
+    }
+
+    #[test]
+    fn ids_continue_after_an_import() {
+        let mut stored: Stored = serde_json::from_value(serde_json::json!({
+            "state": {},
+            "next_id": 1,
+            "presets": [{"id": 1, "name": "a", "state": {}}, {"id": 3, "name": "b", "state": {}}],
+            "profiles": [{"id": 2, "name": "c", "state": {}}],
+            "keys": {"macros": [{"id": 5, "name": "d", "steps": []}]},
+        }))
+        .unwrap();
+        stored.skip_used_ids();
+        assert_eq!((stored.next_id, stored.next_profile, stored.keys.next_macro), (4, 3, 6));
+
+        // Counters that are already ahead stay put.
+        stored.next_id = 40;
+        stored.skip_used_ids();
+        assert_eq!(stored.next_id, 40);
     }
 }
