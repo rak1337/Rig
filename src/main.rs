@@ -18,6 +18,7 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 const INDEX_HTML: &str = include_str!("../web/index.html");
 const APP_CSS: &str = include_str!("../web/app.css");
 const APP_JS: &str = include_str!("../web/app.js");
+const LAYOUT_JS: &str = include_str!("../web/layout.js");
 const FONT_ARCHIVO: &[u8] = include_bytes!("../web/fonts/Archivo.ttf");
 const FONT_MONO: &[u8] = include_bytes!("../web/fonts/IBMPlexMono.ttf");
 const FAVICON_SVG: &str = include_str!("../assets/logo.svg");
@@ -739,6 +740,11 @@ fn main() {
                 APP_JS.as_bytes().to_vec(),
                 "text/javascript; charset=utf-8",
             ),
+            (Method::Get, "/layout.js") => respond_bytes(
+                request,
+                LAYOUT_JS.as_bytes().to_vec(),
+                "text/javascript; charset=utf-8",
+            ),
             (Method::Get, "/fonts/archivo.ttf") => {
                 respond_bytes(request, FONT_ARCHIVO.to_vec(), "font/ttf")
             }
@@ -1161,10 +1167,10 @@ fn probe(pid: u16) -> Result<(), String> {
         brightness[10]
     );
 
-    let game = keyboard.exchange(&report::get_led_state(report::LED_GAME))?;
+    let game = keyboard.exchange(&report::get_led_state(report::GAME_LED))?;
     println!("gaming mode     {}", on_off(game[10]));
 
-    let macro_led = keyboard.exchange(&report::get_led_state(report::LED_MACRO))?;
+    let macro_led = keyboard.exchange(&report::get_led_state(report::MACRO_LED))?;
     println!("macro led       {}", on_off(macro_led[10]));
 
     println!(
