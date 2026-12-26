@@ -235,9 +235,18 @@ Browsers can't send USB feature reports, so the native side is a local service
 and the interface is a page it serves. Everything in `web/` is compiled into
 the binary with `include_str!`, which is why it ships as one file.
 
+The service refuses requests that come from other websites. A script can call
+the API if it sends JSON:
+
+```sh
+curl http://127.0.0.1:7311/api/apply \
+  -H 'Content-Type: application/json' -d '{"effect":"wave"}'
+```
+
 | Path | What lives there |
 | --- | --- |
 | `src/main.rs` | HTTP server, JSON API, profiles, persisted state, CLI |
+| `src/guard.rs` | Refuses API requests from other websites |
 | `src/hid.rs` | IOKit HID transport, feature reports, permission check |
 | `src/report.rs` | Razer report layout: header, checksum, frames, LED state |
 | `src/render.rs` | Host-rendered effects over 132 cells |

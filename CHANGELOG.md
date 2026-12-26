@@ -4,6 +4,9 @@
 
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
+- other websites can no longer call Rig's API. Any page open in the browser could
+  change the lights, import a backup or play a macro as real keystrokes. Rig now
+  answers only its own pages, and scripts have to send `Content-Type: application/json`
 
 ## 1.2.0
 
