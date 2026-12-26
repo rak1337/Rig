@@ -146,7 +146,10 @@ impl Keyboard {
 
             let set = IOHIDManagerCopyDevices(manager);
             if set.is_null() || CFSetGetCount(set) == 0 {
-                CFRelease(set);
+                // No match comes back as NULL, and CFRelease(NULL) crashes.
+                if !set.is_null() {
+                    CFRelease(set);
+                }
                 CFRelease(manager);
                 return Err(format!("no device 1532:{pid:04x} found"));
             }

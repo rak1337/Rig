@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Rig no longer crashes when the keyboard isn't plugged in
+- the preview goes dark after a bright effect such as white Static; some colours used to stay
+- a colour that isn't six hex digits falls back to the default; an accented letter in one could crash Rig
+- after importing a backup, a new preset, profile or macro gets its own id. It used to
+  share one with an imported item, so deleting one deleted both
+- if the saved state can't be read, Rig keeps it as `state.unreadable-1.json` next to
+  `state.json` and says so. It used to start empty and overwrite your presets and macros
+- letting go of the Hypershift key before a layer 2 key no longer leaves that key stuck down
+- "Dim when idle" rounds to whole minutes. Typing 1.5 made every later change fail
+- the preview shows the effect you pick even when no keyboard is connected
+- `rig --probe` and `rig --test` use the keyboard given with `--pid`
+- the Speed control shows for Wave, Spectrum and Breathing, and no longer for Reactive and
+  Typing, which ignore it
+- stopping a macro recording with no keys pressed now says so
+- remaps show the bracket keys as `[` and `]`, not "Bracket left" and "Bracket right"
+- the console names the keyboard you chose with `--pid`, not always the TE Chroma
+- the Device tab says that remaps and macros run on the Mac, as the Keys tab does
+- rig.rakshak.dev/app: brightness is applied once. At 50 the keyboard was lit at about 25
+- rig.rakshak.dev/app: a still effect such as Static reaches the keyboard as soon as you
+  connect it
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 - other websites can no longer call Rig's API. Any page open in the browser could

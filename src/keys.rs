@@ -19,6 +19,7 @@ const KEY_DOWN: u32 = 10;
 const KEY_UP: u32 = 11;
 const FLAGS_CHANGED: u32 = 12;
 const KEYCODE_FIELD: u32 = 9;
+const AUTOREPEAT_FIELD: u32 = 8;
 const SOURCE_USER_DATA_FIELD: u32 = 42;
 const SYNTHETIC_TAG: i64 = 0x5249_4721; // "RIG!"
 const HID_TAP: u32 = 0;
@@ -100,7 +101,33 @@ struct Shared {
     commands: Mutex<Vec<String>>,
     hyper_key: Mutex<Option<u16>>,
     layer2: Mutex<HashMap<u16, u16>>,
-    held: Mutex<std::collections::HashSet<u16>>,
+    /// Keys held down, each with the keycode its press was sent as.
+    held: Mutex<HashMap<u16, u16>>,
+}
+
+impl Shared {
+    /// The keycode to send for a press or release. A release, and every repeat,
+    /// goes out as whatever the press did: the layer may have changed since, and
+    /// a key pressed as one thing and released as another stays down.
+    fn route(&self, keycode: u16, down: bool, repeat: bool) -> u16 {
+        let sent = self.held.lock().unwrap().get(&keycode).copied();
+        if !down {
+            self.held.lock().unwrap().remove(&keycode);
+            return sent.unwrap_or(keycode);
+        }
+        if let (true, Some(sent)) = (repeat, sent) {
+            return sent;
+        }
+
+        let hyper = *self.hyper_key.lock().unwrap();
+        let hypershifted = hyper.is_some_and(|key| {
+            key == keycode || self.held.lock().unwrap().contains_key(&key)
+        });
+        let table = if hypershifted { &self.layer2 } else { &self.remaps };
+        let target = table.lock().unwrap().get(&keycode).copied().unwrap_or(keycode);
+        self.held.lock().unwrap().insert(keycode, target);
+        target
+    }
 }
 
 #[derive(Clone)]
@@ -318,28 +345,10 @@ extern "C" fn callback(
             }
         }
 
-        match event_type {
-            KEY_DOWN => {
-                shared.held.lock().unwrap().insert(keycode);
-            }
-            KEY_UP => {
-                shared.held.lock().unwrap().remove(&keycode);
-            }
-            _ => {}
-        }
-
         if event_type != FLAGS_CHANGED {
-            let hyper = *shared.hyper_key.lock().unwrap();
-            let hypershifted = match hyper {
-                Some(key) => shared.held.lock().unwrap().contains(&key),
-                None => false,
-            };
-            let target = if hypershifted {
-                shared.layer2.lock().unwrap().get(&keycode).copied()
-            } else {
-                shared.remaps.lock().unwrap().get(&keycode).copied()
-            };
-            if let Some(target) = target {
+            let repeat = CGEventGetIntegerValueField(event, AUTOREPEAT_FIELD) != 0;
+            let target = shared.route(keycode, event_type == KEY_DOWN, repeat);
+            if target != keycode {
                 CGEventSetIntegerValueField(event, KEYCODE_FIELD, target as i64);
             }
         }
@@ -456,6 +465,42 @@ mod tests {
     fn space_and_escape_land_where_they_should() {
         assert_eq!(cell_for_keycode(49), Some(5 * 22 + 7));
         assert_eq!(cell_for_keycode(53), Some(1));
+    }
+
+    #[test]
+    fn a_key_is_released_as_what_it_was_pressed_as() {
+        const HYPER: u16 = 50;
+        const J: u16 = 38;
+        const LEFT: u16 = 123;
+        let engine = Engine::new();
+        engine.set_hypershift(Some(HYPER), &[(J, LEFT)]);
+        let shared = &engine.shared;
+
+        // Hyper down, J down, hyper up, J up.
+        shared.route(HYPER, true, false);
+        assert_eq!(shared.route(J, true, false), LEFT);
+        shared.route(HYPER, false, false);
+        assert_eq!(shared.route(J, true, true), LEFT, "repeats follow the press");
+        assert_eq!(shared.route(J, false, false), LEFT);
+
+        // The other way round: J is held first, and stays J.
+        assert_eq!(shared.route(J, true, false), J);
+        shared.route(HYPER, true, false);
+        assert_eq!(shared.route(J, true, true), J);
+        assert_eq!(shared.route(J, false, false), J);
+
+        // A new press while hyper is still held uses the layer.
+        assert_eq!(shared.route(J, true, false), LEFT);
+    }
+
+    #[test]
+    fn a_remap_changed_mid_press_still_releases_the_old_target() {
+        let engine = Engine::new();
+        engine.set_remaps(&[(0, 1)]);
+        assert_eq!(engine.shared.route(0, true, false), 1);
+        engine.set_remaps(&[]);
+        assert_eq!(engine.shared.route(0, false, false), 1);
+        assert_eq!(engine.shared.route(0, true, false), 0);
     }
 
     #[test]

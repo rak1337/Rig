@@ -153,6 +153,8 @@ function keyLabel(keycode) {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   return code
+    .replace("BracketLeft", "[")
+    .replace("BracketRight", "]")
     .replace("Arrow", "")
     .replace("Left", " left")
     .replace("Right", " right")
@@ -163,16 +165,15 @@ function keyLabel(keycode) {
     .replace("Comma", ",")
     .replace("Period", ".")
     .replace("Slash", "/")
-    .replace("BracketLeft", "[")
-    .replace("BracketRight", "]")
     .replace("Backslash", "\\")
     .replace("Minus", "-")
     .replace("Equal", "=");
 }
 
 const CAP_BASE = [27, 31, 33];
-const SOFTWARE = new Set([
-  "fire", "starlight", "ripple", "gradient", "marquee", "comet", "type",
+/* The effects render.rs draws faster or slower. */
+const HAS_SPEED = new Set([
+  "wave", "spectrum", "breath", "fire", "starlight", "ripple", "gradient", "marquee", "comet",
 ]);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -183,6 +184,9 @@ const dom = {
   studioAmbient: document.getElementById("studio-ambient"),
   chipLed: document.getElementById("chip-led"),
   chipStatus: document.getElementById("chip-status"),
+  deviceName: document.getElementById("device-name"),
+  factProduct: document.getElementById("fact-product"),
+  factUsb: document.getElementById("fact-usb"),
   deviceSub: document.getElementById("device-sub"),
   readout: document.getElementById("readout"),
   alert: document.getElementById("alert"),
@@ -276,6 +280,7 @@ let keysTimer = null;
 let keysData = { trusted: false, recording: false, steps: 0, remaps: [], macros: [] };
 let profilesData = { active: null, frontmost: null, profiles: [] };
 let device = { layout: "tkl", per_key: true, logo: true };
+let recordNote = "";
 let lastRevision = 0;
 let lastApplyAt = 0;
 let ready = false;
@@ -786,12 +791,18 @@ function updateFromServer(data) {
   renderPresets();
 }
 
+function showDevice({ name, pid }) {
+  dom.deviceName.textContent = name.replace("Tournament Edition", "TE");
+  dom.factProduct.textContent = name;
+  dom.factUsb.textContent = `1532:${pid.toString(16).padStart(4, "0")}`;
+}
+
 function setStatus(connected, version, error) {
   dom.chipLed.dataset.on = String(Boolean(connected));
   dom.chipStatus.textContent = connected
     ? "Connected"
     : error ? "Not reachable" : "Not connected";
-  dom.deviceSub.textContent = `Razer · 1532:0209 · ${
+  dom.deviceSub.textContent = `Razer · ${dom.factUsb.textContent} · ${
     version ? `firmware ${version}` : "firmware unknown"}`;
   dom.factFirmware.textContent = version || "—";
   dom.factConnection.textContent = connected ? "Connected" : "Disconnected";
@@ -841,9 +852,8 @@ function syncEffects() {
   for (const button of dom.effects.querySelectorAll(".effect")) {
     button.setAttribute("aria-checked", String(button.dataset.effect === state.effect));
   }
-  const software = SOFTWARE.has(state.effect);
   dom.directionRow.hidden = state.effect !== "wave";
-  dom.speedRow.hidden = !(state.effect === "reactive" || software);
+  dom.speedRow.hidden = !HAS_SPEED.has(state.effect);
   dom.breathRow.hidden = state.effect !== "breath";
   dom.color2Row.hidden = !(
     (state.effect === "breath" && state.breath === "dual") || state.effect === "gradient"
@@ -1043,7 +1053,7 @@ function bind() {
   bindCalibration(dom.gainB, dom.gainBOut, "gain_b", 0.01);
 
   dom.idle.addEventListener("change", () => {
-    state.idle_minutes = Math.max(0, Math.min(180, Number(dom.idle.value) || 0));
+    state.idle_minutes = Math.max(0, Math.min(180, Math.round(Number(dom.idle.value)) || 0));
     syncIdle();
     apply({ immediate: true });
   });
@@ -1244,7 +1254,7 @@ function bind() {
         method: "POST",
         body: JSON.stringify({ name: dom.macroName.value.trim() }),
       }).then((data) => {
-        if (data.error) dom.recordStatus.textContent = data.error;
+        if (data.error) recordNote = "Nothing was recorded.";
         else dom.macroName.value = "";
         return request("/api/keys");
       }).then((data) => {
@@ -1252,6 +1262,7 @@ function bind() {
         renderKeys();
       });
     } else {
+      recordNote = "";
       request("/api/keys/record/start", { method: "POST" }).then((data) => {
         keysData = data;
         renderKeys();
@@ -1507,12 +1518,14 @@ function renderKeys() {
 
   dom.recordToggle.textContent = keysData.recording ? "Stop" : "Record";
   dom.recordToggle.classList.toggle("recording", keysData.recording);
-  dom.recordStatus.hidden = !keysData.recording && capture !== "bind";
+  dom.recordStatus.hidden = !keysData.recording && capture !== "bind" && !recordNote;
   if (capture === "bind") {
     dom.recordStatus.textContent = "Press the key that should run this macro…";
   } else if (keysData.recording) {
     dom.recordStatus.textContent =
       `Recording — ${keysData.steps} key events captured so far.`;
+  } else {
+    dom.recordStatus.textContent = recordNote;
   }
 }
 
@@ -1603,6 +1616,7 @@ async function boot() {
   });
 
   if (data?.state) state = { ...state, ...data.state };
+  if (data?.device) showDevice(data.device);
   presets = data?.presets || [];
   firmware = data?.firmware ?? null;
 

@@ -45,7 +45,7 @@
   <div class="bar-center">
     <span class="device-tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12"/></svg>
-      BlackWidow TE Chroma
+      <span id="device-name">BlackWidow TE Chroma</span>
     </span>
   </div>
 
@@ -294,8 +294,8 @@
       <section class="card" aria-labelledby="hw-title">
         <h2 id="hw-title">Hardware</h2>
         <dl class="facts">
-          <div><dt>Product</dt><dd>BlackWidow Tournament Edition Chroma</dd></div>
-          <div><dt>USB ID</dt><dd class="mono">1532:0209</dd></div>
+          <div><dt>Product</dt><dd id="fact-product">BlackWidow Tournament Edition Chroma</dd></div>
+          <div><dt>USB ID</dt><dd class="mono" id="fact-usb">1532:0209</dd></div>
           <div><dt>Matrix</dt><dd class="mono">6 × 22</dd></div>
           <div><dt>Firmware</dt><dd class="mono" id="fact-firmware">—</dd></div>
           <div><dt>Connection</dt><dd id="fact-connection">—</dd></div>
@@ -366,8 +366,8 @@
     </section>
 
     <p class="hint">
-      Firmware macros and key remapping live on the keyboard and are programmed from
-      Windows Synapse. Everything here is driven directly over USB.
+      Remaps and macros from the Keys tab run on this Mac, so they stop when Rig quits.
+      Ones stored on the keyboard itself can only be programmed from Windows Synapse.
     </p>
   </section>
 </main>

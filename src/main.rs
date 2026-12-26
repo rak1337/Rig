@@ -10,7 +10,7 @@ mod report;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
@@ -132,6 +132,26 @@ struct Stored {
     revision: u64,
 }
 
+impl Stored {
+    fn fresh() -> Stored {
+        Stored {
+            next_id: 1,
+            next_profile: 1,
+            ..Stored::default()
+        }
+    }
+
+    /// Keep new ids clear of the ones in use, which an import can bring along.
+    fn skip_used_ids(&mut self) {
+        let after = |next: u64, used: Option<u64>| next.max(used.map_or(1, |id| id.saturating_add(1)));
+        self.next_id = after(self.next_id, self.presets.iter().map(|item| item.id).max());
+        self.next_profile =
+            after(self.next_profile, self.profiles.iter().map(|item| item.id).max());
+        self.keys.next_macro =
+            after(self.keys.next_macro, self.keys.macros.iter().map(|item| item.id).max());
+    }
+}
+
 struct App {
     stored: Mutex<Stored>,
     keyboard: Mutex<Option<hid::Keyboard>>,
@@ -147,19 +167,14 @@ struct App {
 
 impl App {
     fn load(pid: u16) -> App {
-        let stored = std::fs::read_to_string(store_path())
-            .ok()
-            .and_then(|raw| serde_json::from_str::<Stored>(&raw).ok())
-            .unwrap_or_else(|| Stored {
-                state: LightState::default(),
-                presets: Vec::new(),
-                next_id: 1,
-                keys: KeysStore::default(),
-                profiles: Vec::new(),
-                next_profile: 1,
-                active_profile: None,
-                revision: 0,
-            });
+        let stored = match read_store(&store_path()) {
+            Ok(stored) => stored,
+            Err(err) => {
+                // Starting anyway would write defaults over the file on the next save.
+                eprintln!("rig: {err}");
+                std::process::exit(1);
+            }
+        };
         App {
             stored: Mutex::new(stored),
             keyboard: Mutex::new(None),
@@ -200,9 +215,7 @@ impl App {
     /// Push the state to the keyboard. Returns the firmware string on success.
     fn apply(&self, state: &LightState) -> Result<String, String> {
         let mut guard = self.keyboard.lock().unwrap();
-        if guard.is_none() {
-            *guard = Some(hid::Keyboard::open(self.pid)?);
-        }
+        // Before the keyboard is opened, so the preview follows without one.
         {
             let mut renderer = self.renderer.lock().unwrap();
             if render::is_software(&state.effect) {
@@ -220,6 +233,9 @@ impl App {
             } else {
                 renderer.active = false;
             }
+        }
+        if guard.is_none() {
+            *guard = Some(hid::Keyboard::open(self.pid)?);
         }
 
         let outcome = push_state(guard.as_ref().expect("just opened"), state);
@@ -404,13 +420,46 @@ fn check(response: [u8; 90], what: &str) -> Result<(), String> {
 
 fn parse_color(value: &str) -> Option<(u8, u8, u8)> {
     let hex = value.trim_start_matches('#');
-    if hex.len() != 6 {
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
     let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
     let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
     let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
     Some((r, g, b))
+}
+
+/// The saved state, or a fresh one. A file that is there but unreadable is moved
+/// aside first, so the next save cannot overwrite what may still be rescued.
+fn read_store(path: &Path) -> Result<Stored, String> {
+    let problem = match std::fs::read_to_string(path) {
+        Ok(raw) => match serde_json::from_str::<Stored>(&raw) {
+            Ok(mut stored) => {
+                stored.skip_used_ids();
+                return Ok(stored);
+            }
+            Err(err) => err.to_string(),
+        },
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Stored::fresh()),
+        Err(err) => err.to_string(),
+    };
+
+    let aside = (1u32..)
+        .map(|n| path.with_file_name(format!("state.unreadable-{n}.json")))
+        .find(|aside| !aside.exists())
+        .expect("an unused name");
+    std::fs::rename(path, &aside).map_err(|err| {
+        format!(
+            "could not read {} ({problem}) or move it aside ({err}); move it away and start again",
+            path.display()
+        )
+    })?;
+    eprintln!(
+        "rig: could not read the saved state: {problem}\n\
+         starting fresh; your old file is kept at {}",
+        aside.display()
+    );
+    Ok(Stored::fresh())
 }
 
 fn store_path() -> PathBuf {
@@ -521,8 +570,11 @@ fn read_json<T: for<'de> Deserialize<'de>>(request: &mut tiny_http::Request) -> 
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let pid = flag_value(&args, "--pid")
+        .and_then(|value| u16::from_str_radix(value.trim_start_matches("0x"), 16).ok())
+        .unwrap_or(PRODUCT_ID);
     if args.iter().any(|a| a == "--test") {
-        std::process::exit(match smoke_test() {
+        std::process::exit(match smoke_test(pid) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("error: {err}");
@@ -531,7 +583,7 @@ fn main() {
         });
     }
     if args.iter().any(|a| a == "--probe") {
-        std::process::exit(match probe() {
+        std::process::exit(match probe(pid) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("error: {err}");
@@ -590,9 +642,6 @@ fn main() {
     let open_browser = !args.iter().any(|a| a == "--no-open");
     let restore = !args.iter().any(|a| a == "--no-restore");
 
-    let pid = flag_value(&args, "--pid")
-        .and_then(|value| u16::from_str_radix(value.trim_start_matches("0x"), 16).ok())
-        .unwrap_or(PRODUCT_ID);
     let app = Arc::new(App::load(pid));
     app.sync_remaps();
     app.sync_triggers();
@@ -903,6 +952,7 @@ fn main() {
                     stored.presets = backup.presets;
                     stored.profiles = backup.profiles;
                     stored.keys = backup.keys;
+                    stored.skip_used_ids();
                     stored.revision += 1;
                 }
                 app.sync_remaps();
@@ -1089,8 +1139,8 @@ fn flag_value(args: &[String], flag: &str) -> Option<String> {
         .cloned()
 }
 
-fn smoke_test() -> Result<(), String> {
-    let keyboard = hid::Keyboard::open(PRODUCT_ID)?;
+fn smoke_test(pid: u16) -> Result<(), String> {
+    let keyboard = hid::Keyboard::open(pid)?;
     let mut state = LightState::default();
     state.effect = "static".into();
     state.color = "#ffffff".into();
@@ -1105,8 +1155,8 @@ fn smoke_test() -> Result<(), String> {
 // diagnostics and login item
 // ---------------------------------------------------------------------------
 
-fn probe() -> Result<(), String> {
-    let keyboard = hid::Keyboard::open(PRODUCT_ID)?;
+fn probe(pid: u16) -> Result<(), String> {
+    let keyboard = hid::Keyboard::open(pid)?;
 
     let firmware = keyboard.exchange(&report::firmware_version())?;
     println!("firmware        {}.{:02}", firmware[8], firmware[9]);
@@ -1205,6 +1255,10 @@ fn uninstall_login() -> Result<(), String> {
 // animation thread
 // ---------------------------------------------------------------------------
 
+fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
+    frame.iter().any(|cell| *cell != (0, 0, 0))
+}
+
 fn spawn_renderer(app: Arc<App>) {
     std::thread::spawn(move || {
         let started = std::time::Instant::now();
@@ -1217,7 +1271,7 @@ fn spawn_renderer(app: Arc<App>) {
                 pushed_effect.clear();
                 // Offscreen: report black rather than the last frame drawn.
                 let mut stored = app.frame.lock().unwrap();
-                if stored.iter().any(|(r, g, b)| *r + *g + *b > 0) {
+                if is_lit(&stored) {
                     *stored = vec![(0, 0, 0); render::CELLS];
                 }
                 drop(stored);
@@ -1398,4 +1452,69 @@ fn spawn_hotkeys(app: Arc<App>) {
         }
         std::thread::sleep(Duration::from_millis(80));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bright_frame_counts_as_lit() {
+        // The channels add up to 256 and 765, more than a byte holds.
+        assert!(is_lit(&[(0, 0, 0), (128, 128, 0)]));
+        assert!(is_lit(&[(255, 255, 255)]));
+        assert!(!is_lit(&[(0, 0, 0); 3]));
+    }
+
+    #[test]
+    fn only_six_hex_digits_are_a_colour() {
+        assert_eq!(parse_color("#0a84FF"), Some((10, 132, 255)));
+        // Six bytes, with a character across the first cut.
+        assert_eq!(parse_color("a\u{e9}abc"), None);
+        assert_eq!(parse_color("+1+2+3"), None);
+        assert_eq!(parse_color("#fff"), None);
+    }
+
+    #[test]
+    fn ids_continue_after_an_import() {
+        let mut stored: Stored = serde_json::from_value(serde_json::json!({
+            "state": {},
+            "next_id": 1,
+            "presets": [{"id": 1, "name": "a", "state": {}}, {"id": 3, "name": "b", "state": {}}],
+            "profiles": [{"id": 2, "name": "c", "state": {}}],
+            "keys": {"macros": [{"id": 5, "name": "d", "steps": []}]},
+        }))
+        .unwrap();
+        stored.skip_used_ids();
+        assert_eq!((stored.next_id, stored.next_profile, stored.keys.next_macro), (4, 3, 6));
+
+        // Counters that are already ahead stay put.
+        stored.next_id = 40;
+        stored.skip_used_ids();
+        assert_eq!(stored.next_id, 40);
+    }
+
+    #[test]
+    fn an_unreadable_state_file_is_kept() {
+        let dir = std::env::temp_dir().join(format!("rig-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("state.json");
+
+        assert_eq!(read_store(&path).unwrap().next_id, 1, "no file is a fresh start");
+
+        for (n, broken) in ["{\"presets\": [", "not json"].iter().enumerate() {
+            std::fs::write(&path, broken).unwrap();
+            assert!(read_store(&path).unwrap().presets.is_empty());
+            assert!(!path.exists());
+            let aside = dir.join(format!("state.unreadable-{}.json", n + 1));
+            assert_eq!(std::fs::read_to_string(aside).unwrap(), *broken);
+        }
+
+        let mut saved = Stored::fresh();
+        saved.next_id = 7;
+        std::fs::write(&path, serde_json::to_string(&saved).unwrap()).unwrap();
+        assert_eq!(read_store(&path).unwrap().next_id, 7);
+        assert!(path.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
