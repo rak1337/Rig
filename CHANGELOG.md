@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rig no longer crashes when the keyboard isn't plugged in
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 
