@@ -184,6 +184,9 @@ const dom = {
   studioAmbient: document.getElementById("studio-ambient"),
   chipLed: document.getElementById("chip-led"),
   chipStatus: document.getElementById("chip-status"),
+  deviceName: document.getElementById("device-name"),
+  factProduct: document.getElementById("fact-product"),
+  factUsb: document.getElementById("fact-usb"),
   deviceSub: document.getElementById("device-sub"),
   readout: document.getElementById("readout"),
   alert: document.getElementById("alert"),
@@ -788,12 +791,18 @@ function updateFromServer(data) {
   renderPresets();
 }
 
+function showDevice({ name, pid }) {
+  dom.deviceName.textContent = name.replace("Tournament Edition", "TE");
+  dom.factProduct.textContent = name;
+  dom.factUsb.textContent = `1532:${pid.toString(16).padStart(4, "0")}`;
+}
+
 function setStatus(connected, version, error) {
   dom.chipLed.dataset.on = String(Boolean(connected));
   dom.chipStatus.textContent = connected
     ? "Connected"
     : error ? "Not reachable" : "Not connected";
-  dom.deviceSub.textContent = `Razer · 1532:0209 · ${
+  dom.deviceSub.textContent = `Razer · ${dom.factUsb.textContent} · ${
     version ? `firmware ${version}` : "firmware unknown"}`;
   dom.factFirmware.textContent = version || "—";
   dom.factConnection.textContent = connected ? "Connected" : "Disconnected";
@@ -1604,6 +1613,7 @@ async function boot() {
   });
 
   if (data?.state) state = { ...state, ...data.state };
+  if (data?.device) showDevice(data.device);
   presets = data?.presets || [];
   firmware = data?.firmware ?? null;
 
