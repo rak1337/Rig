@@ -171,8 +171,9 @@ function keyLabel(keycode) {
 }
 
 const CAP_BASE = [27, 31, 33];
-const SOFTWARE = new Set([
-  "fire", "starlight", "ripple", "gradient", "marquee", "comet", "type",
+/* The effects render.rs draws faster or slower. */
+const HAS_SPEED = new Set([
+  "wave", "spectrum", "breath", "fire", "starlight", "ripple", "gradient", "marquee", "comet",
 ]);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -841,9 +842,8 @@ function syncEffects() {
   for (const button of dom.effects.querySelectorAll(".effect")) {
     button.setAttribute("aria-checked", String(button.dataset.effect === state.effect));
   }
-  const software = SOFTWARE.has(state.effect);
   dom.directionRow.hidden = state.effect !== "wave";
-  dom.speedRow.hidden = !(state.effect === "reactive" || software);
+  dom.speedRow.hidden = !HAS_SPEED.has(state.effect);
   dom.breathRow.hidden = state.effect !== "breath";
   dom.color2Row.hidden = !(
     (state.effect === "breath" && state.breath === "dual") || state.effect === "gradient"

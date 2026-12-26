@@ -13,6 +13,8 @@
 - "Dim when idle" rounds to whole minutes. Typing 1.5 made every later change fail
 - the preview shows the effect you pick even when no keyboard is connected
 - `rig --probe` and `rig --test` use the keyboard given with `--pid`
+- the Speed control shows for Wave, Spectrum and Breathing, and no longer for Reactive and
+  Typing, which ignore it
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 
