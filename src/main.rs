@@ -566,8 +566,11 @@ fn read_json<T: for<'de> Deserialize<'de>>(request: &mut tiny_http::Request) -> 
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let pid = flag_value(&args, "--pid")
+        .and_then(|value| u16::from_str_radix(value.trim_start_matches("0x"), 16).ok())
+        .unwrap_or(PRODUCT_ID);
     if args.iter().any(|a| a == "--test") {
-        std::process::exit(match smoke_test() {
+        std::process::exit(match smoke_test(pid) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("error: {err}");
@@ -576,7 +579,7 @@ fn main() {
         });
     }
     if args.iter().any(|a| a == "--probe") {
-        std::process::exit(match probe() {
+        std::process::exit(match probe(pid) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("error: {err}");
@@ -635,9 +638,6 @@ fn main() {
     let open_browser = !args.iter().any(|a| a == "--no-open");
     let restore = !args.iter().any(|a| a == "--no-restore");
 
-    let pid = flag_value(&args, "--pid")
-        .and_then(|value| u16::from_str_radix(value.trim_start_matches("0x"), 16).ok())
-        .unwrap_or(PRODUCT_ID);
     let app = Arc::new(App::load(pid));
     app.sync_remaps();
     app.sync_triggers();
@@ -1124,8 +1124,8 @@ fn flag_value(args: &[String], flag: &str) -> Option<String> {
         .cloned()
 }
 
-fn smoke_test() -> Result<(), String> {
-    let keyboard = hid::Keyboard::open(PRODUCT_ID)?;
+fn smoke_test(pid: u16) -> Result<(), String> {
+    let keyboard = hid::Keyboard::open(pid)?;
     let mut state = LightState::default();
     state.effect = "static".into();
     state.color = "#ffffff".into();
@@ -1140,8 +1140,8 @@ fn smoke_test() -> Result<(), String> {
 // diagnostics and login item
 // ---------------------------------------------------------------------------
 
-fn probe() -> Result<(), String> {
-    let keyboard = hid::Keyboard::open(PRODUCT_ID)?;
+fn probe(pid: u16) -> Result<(), String> {
+    let keyboard = hid::Keyboard::open(pid)?;
 
     let firmware = keyboard.exchange(&report::firmware_version())?;
     println!("firmware        {}.{:02}", firmware[8], firmware[9]);

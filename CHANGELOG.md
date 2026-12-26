@@ -12,6 +12,7 @@
 - letting go of the Hypershift key before a layer 2 key no longer leaves that key stuck down
 - "Dim when idle" rounds to whole minutes. Typing 1.5 made every later change fail
 - the preview shows the effect you pick even when no keyboard is connected
+- `rig --probe` and `rig --test` use the keyboard given with `--pid`
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 
