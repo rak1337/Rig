@@ -212,8 +212,7 @@ function frame(effect, time) {
         default: color = [0, 0, 0];
       }
 
-      const scale = state.brightness / 100;
-      out[row * COLS + col] = color.map((v) => Math.max(0, Math.min(255, Math.round(v * scale))));
+      out[row * COLS + col] = color.map((v) => Math.max(0, Math.min(255, Math.round(v))));
     }
   }
   return out;
@@ -310,10 +309,12 @@ function buildBoard() {
 }
 
 function paintPreview(cells) {
+  // The board dims through its own brightness; only the drawing needs it here.
+  const scale = state.brightness / 100;
   for (const entry of keys) {
     if (!entry.legend || !entry.cell) continue;
     const [row, col] = entry.cell;
-    const [r, g, b] = cells[row * COLS + col];
+    const [r, g, b] = cells[row * COLS + col].map((v) => Math.round(v * scale));
     entry.legend.style.fill = `rgb(${r},${g},${b})`;
     entry.legend.style.opacity = String(0.35 + 0.65 * Math.max(r, g, b) / 255);
   }
