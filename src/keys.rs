@@ -90,12 +90,19 @@ pub struct Macro {
     pub steps: Vec<Step>,
 }
 
+/// Longer than any effect needs a press for.
+const PRESS_LIFE: Duration = Duration::from_millis(1200);
+
+fn forget_old(presses: &mut Vec<(u16, Instant)>, now: Instant) {
+    presses.retain(|(_, at)| now.duration_since(*at) < PRESS_LIFE);
+}
+
 #[derive(Default)]
 struct Shared {
     remaps: Mutex<HashMap<u16, u16>>,
     recording: Mutex<Option<Vec<Step>>>,
     recording_start: Mutex<Option<Instant>>,
-    /// (keycode, when) for every real keypress, drained by the renderer.
+    /// (keycode, when) for the keypresses of the last `PRESS_LIFE`, which the effects draw from.
     presses: Mutex<Vec<(u16, Instant)>>,
     triggers: Mutex<HashMap<u16, Vec<Step>>>,
     commands: Mutex<Vec<String>>,
@@ -232,17 +239,16 @@ impl Engine {
             .unwrap_or(0)
     }
 
-    /// Keypresses since the last call, with their age in seconds.
-    pub fn drain_presses(&self) -> Vec<(u16, f32)> {
+    /// Keypresses of the last `PRESS_LIFE`, with their age in seconds. They stay for the
+    /// frames after this one, so a ring can travel and a lit key can fade.
+    pub fn recent_presses(&self) -> Vec<(u16, f32)> {
         let now = Instant::now();
         let mut presses = self.shared.presses.lock().unwrap();
-        let drained = presses
+        forget_old(&mut presses, now);
+        presses
             .iter()
             .map(|(key, at)| (*key, now.duration_since(*at).as_secs_f32()))
-            .filter(|(_, age)| *age < 1.2)
-            .collect();
-        presses.clear();
-        drained
+            .collect()
     }
 
     /// Actions requested by a global hotkey, for the caller to apply.
@@ -328,7 +334,12 @@ extern "C" fn callback(
                 }
             }
 
-            shared.presses.lock().unwrap().push((keycode, Instant::now()));
+            {
+                let now = Instant::now();
+                let mut presses = shared.presses.lock().unwrap();
+                forget_old(&mut presses, now);
+                presses.push((keycode, now));
+            }
             let triggered = shared.triggers.lock().unwrap().get(&keycode).cloned();
             if let Some(steps) = triggered {
                 play_steps(steps);
@@ -498,5 +509,19 @@ mod tests {
     #[test]
     fn unknown_keys_are_not_guessed() {
         assert_eq!(cell_for_keycode(200), None);
+    }
+
+    #[test]
+    fn a_press_stays_for_the_frames_after_it_and_then_goes() {
+        let engine = Engine::new();
+        let now = Instant::now();
+        let ago = |ms| now.checked_sub(Duration::from_millis(ms)).expect("a clock past its start");
+        engine.shared.presses.lock().unwrap().extend([(0, ago(5000)), (1, ago(300))]);
+        for _frame in 0..3 {
+            let presses = engine.recent_presses();
+            assert_eq!(presses.len(), 1);
+            assert_eq!(presses[0].0, 1);
+            assert!(presses[0].1 >= 0.3);
+        }
     }
 }

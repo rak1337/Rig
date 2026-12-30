@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
 
+- turning off "Let this app drive the lights" now hands them back to the keyboard. Rig used to keep drawing
+- Typing rings travel and Reactive keys fade. Both used to last a single frame
+- Reactive in the browser lights the keys you press, while the page is in front. It used to twinkle at random
 - "Connect keyboard" and "Add a layer 2 remap" no longer touch what is above them
 
 ## 1.3.0

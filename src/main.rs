@@ -207,7 +207,7 @@ impl App {
         // Before the keyboard is opened, so the preview follows without one.
         {
             let mut renderer = self.renderer.lock().unwrap();
-            if render::is_software(&state.effect) {
+            if draws_frames(state) {
                 renderer.active = true;
                 renderer.effect = state.effect.clone();
                 renderer.c1 = parse_color(&state.color).unwrap_or((255, 255, 255));
@@ -355,10 +355,15 @@ impl App {
     }
 }
 
+/// Whether the render thread should be sending frames: not for the effects the board draws
+/// itself, and never while the lights are handed back to the board.
+fn draws_frames(state: &LightState) -> bool {
+    state.driver && render::is_software(&state.effect)
+}
+
 fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String> {
-    if state.driver {
-        check(keyboard.exchange(&report::device_mode(0x03))?, "driver mode")?;
-    }
+    let mode = if state.driver { 0x03 } else { 0x00 };
+    check(keyboard.exchange(&report::device_mode(mode))?, "driver mode")?;
     check(keyboard.exchange(&report::brightness(state.brightness))?, "brightness")?;
     check(
         keyboard.exchange(&report::indicator(state.game_mode, true))?,
@@ -369,6 +374,9 @@ fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String
         "macro led",
     )?;
 
+    if !state.driver {
+        return Ok(());
+    }
     match state.effect.as_str() {
         // The two effects the board itself still owns.
         "off" => check(keyboard.exchange(&report::off())?, "off")?,
@@ -1260,7 +1268,7 @@ fn spawn_renderer(app: Arc<App>) {
 
             let presses: Vec<(usize, f32)> = app
                 .engine
-                .drain_presses()
+                .recent_presses()
                 .into_iter()
                 .filter_map(|(key, age)| keys::cell_for_keycode(key).map(|cell| (cell, age)))
                 .collect();
@@ -1428,6 +1436,17 @@ fn spawn_hotkeys(app: Arc<App>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_frames_are_drawn_once_the_lights_are_handed_back() {
+        let mut state = LightState::default();
+        assert!(draws_frames(&state));
+        state.effect = "paint".into();
+        assert!(!draws_frames(&state));
+        state.effect = "wave".into();
+        state.driver = false;
+        assert!(!draws_frames(&state));
+    }
 
     #[test]
     fn a_bright_frame_counts_as_lit() {

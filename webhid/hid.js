@@ -17,6 +17,8 @@ const ANIMATED = new Set(["wave", "spectrum", "breath", "reactive", "fire", "sta
 const state = { effect: "static", color: "#ff5a1f", brightness: 80, speed: 2, direction: 1 };
 let device = null;
 let keys = [];
+/* LED cell -> when its key last went down, in seconds. Only while this page has the focus. */
+const pressedAt = new Map();
 
 /* ------------------------------------------------------------------ reports */
 
@@ -105,9 +107,8 @@ function frame(effect, time) {
           break;
         }
         case "reactive": {
-          const bucket = Math.floor(time * 3 * speed);
-          const spark = hash(col, row, bucket);
-          color = mul(c1, spark > 0.9 ? 1 : 0.12);
+          const age = time - (pressedAt.get(row * COLS + col) ?? -Infinity);
+          color = mul(c1, Math.max(0.12, 1 - Math.max(0, age) / 0.35));
           break;
         }
         case "fire": {
@@ -358,7 +359,8 @@ function buildUi() {
         other.setAttribute("aria-checked", String(other.dataset.effect === id));
       }
       document.getElementById("direction-row").hidden = id !== "wave";
-      document.getElementById("speed-row").hidden = !ANIMATED.has(id);
+      document.getElementById("speed-row").hidden = !ANIMATED.has(id) || id === "reactive";
+      document.getElementById("reactive-hint").hidden = id !== "reactive";
       restart();
     });
     effects.append(button);
@@ -416,6 +418,11 @@ function buildUi() {
   });
 
   document.getElementById("connect").addEventListener("click", connect);
+
+  document.addEventListener("keydown", (event) => {
+    const cell = KEY_CELLS[event.code];
+    if (cell) pressedAt.set(cell[0] * COLS + cell[1], performance.now() / 1000);
+  });
 }
 
 /* -------------------------------------------------------------------- boot */
