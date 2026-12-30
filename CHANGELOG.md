@@ -22,12 +22,15 @@
 - rig.rakshak.dev/app: brightness is applied once. At 50 the keyboard was lit at about 25
 - rig.rakshak.dev/app: a still effect such as Static reaches the keyboard as soon as you
   connect it
+- rig.rakshak.dev/app: the empty colour wheel in the Color card is gone. Colours are still
+  picked by hex code or from the palette
 - rig.rakshak.dev: browsers keep the two fonts for a year. Their addresses carry a
   hash, so a changed font still arrives at once
 - other websites can no longer call Rig's API. Any page open in the browser could
   change the lights, import a backup or play a macro as real keystrokes. Rig now
   answers only its own pages, and scripts have to send `Content-Type: application/json`
 - a preset from an imported backup can't run a script through its colour
+- `/webhid`, an old test page that nothing linked to, is removed
 
 ## 1.2.0
 
