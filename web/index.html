@@ -69,7 +69,6 @@
   <!-- ------------------------------------------------------------- lighting -->
   <section class="view" data-view="lighting">
     <div class="hero">
-      <div class="ambient" id="ambient" aria-hidden="true"></div>
       <svg id="keyboard" viewBox="0 0 966 302" role="img"
            aria-label="The keyboard, lit with the current effect"></svg>
       <div class="hero-readout">
@@ -136,7 +135,7 @@
 
         <div class="row" id="color2-row" hidden>
           <span class="row-label">Second color</span>
-          <label class="swatch small" aria-label="Pick the second color">
+          <label class="swatch" aria-label="Pick the second color">
             <input type="color" id="color2" value="#0a84ff">
             <span class="swatch-fill" id="swatch2-fill" aria-hidden="true"></span>
           </label>
@@ -372,6 +371,7 @@
   </section>
 </main>
 
+<script src="/layout.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

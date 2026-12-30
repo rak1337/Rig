@@ -18,7 +18,7 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 const INDEX_HTML: &str = include_str!("../web/index.html");
 const APP_CSS: &str = include_str!("../web/app.css");
 const APP_JS: &str = include_str!("../web/app.js");
-const WEBHID_HTML: &str = include_str!("../web/webhid.html");
+const LAYOUT_JS: &str = include_str!("../web/layout.js");
 const FONT_ARCHIVO: &[u8] = include_bytes!("../web/fonts/Archivo.ttf");
 const FONT_MONO: &[u8] = include_bytes!("../web/fonts/IBMPlexMono.ttf");
 const FAVICON_SVG: &str = include_str!("../assets/logo.svg");
@@ -26,9 +26,7 @@ const FAVICON_SVG: &str = include_str!("../assets/logo.svg");
 const DEFAULT_PORT: u16 = 7311;
 const PRODUCT_ID: u16 = devices::DEFAULT_PID;
 
-// ---------------------------------------------------------------------------
 // state
-// ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -44,20 +42,11 @@ struct LightState {
     driver: bool,
     game_mode: bool,
     macro_mode: bool,
-    #[serde(default)]
     idle_minutes: u32,
-    #[serde(default = "one")]
     gamma: f32,
-    #[serde(default = "one")]
     gain_r: f32,
-    #[serde(default = "one")]
     gain_g: f32,
-    #[serde(default = "one")]
     gain_b: f32,
-}
-
-fn one() -> f32 {
-    1.0
 }
 
 impl Default for LightState {
@@ -224,7 +213,6 @@ impl App {
                 renderer.c1 = parse_color(&state.color).unwrap_or((255, 255, 255));
                 renderer.c2 = parse_color(&state.color2).unwrap_or((10, 132, 255));
                 renderer.speed = state.speed.max(1) as f32;
-                renderer.brightness = 1.0;
                 renderer.direction = state.direction;
                 renderer.breath = state.breath.clone();
                 renderer.idle_seconds = state.idle_minutes.saturating_mul(60);
@@ -367,7 +355,7 @@ impl App {
     }
 }
 
-fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<String, String> {
+fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String> {
     if state.driver {
         check(keyboard.exchange(&report::device_mode(0x03))?, "driver mode")?;
     }
@@ -387,10 +375,9 @@ fn push_state(keyboard: &hid::Keyboard, state: &LightState) -> Result<String, St
         "paint" => push_paint(keyboard, state)?,
         // Everything else is drawn by the render thread; sending a firmware
         // effect here would fight it.
-        effect if render::is_software(effect) => {}
-        other => return Err(format!("unknown effect {other:?}")),
+        _ => {}
     }
-    Ok(String::new())
+    Ok(())
 }
 
 fn push_paint(keyboard: &hid::Keyboard, state: &LightState) -> Result<(), String> {
@@ -469,9 +456,7 @@ fn store_path() -> PathBuf {
         .join("state.json")
 }
 
-// ---------------------------------------------------------------------------
 // payloads
-// ---------------------------------------------------------------------------
 
 #[derive(Serialize)]
 struct Payload {
@@ -538,9 +523,7 @@ struct IdRequest {
     id: u64,
 }
 
-// ---------------------------------------------------------------------------
 // http
-// ---------------------------------------------------------------------------
 
 fn json_header() -> Header {
     Header::from_bytes(&b"Content-Type"[..], &b"application/json; charset=utf-8"[..]).unwrap()
@@ -751,6 +734,11 @@ fn main() {
                 APP_JS.as_bytes().to_vec(),
                 "text/javascript; charset=utf-8",
             ),
+            (Method::Get, "/layout.js") => respond_bytes(
+                request,
+                LAYOUT_JS.as_bytes().to_vec(),
+                "text/javascript; charset=utf-8",
+            ),
             (Method::Get, "/fonts/archivo.ttf") => {
                 respond_bytes(request, FONT_ARCHIVO.to_vec(), "font/ttf")
             }
@@ -921,9 +909,6 @@ fn main() {
                     }
                 }
                 respond_json(request, &serde_json::json!({"ok": true}), 200);
-            }
-            (Method::Get, "/webhid") => {
-                respond_bytes(request, WEBHID_HTML.as_bytes().to_vec(), "text/html; charset=utf-8")
             }
             (Method::Get, "/api/log") => {
                 let logs = app.logs.lock().unwrap().clone();
@@ -1151,9 +1136,7 @@ fn smoke_test(pid: u16) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
 // diagnostics and login item
-// ---------------------------------------------------------------------------
 
 fn probe(pid: u16) -> Result<(), String> {
     let keyboard = hid::Keyboard::open(pid)?;
@@ -1176,10 +1159,10 @@ fn probe(pid: u16) -> Result<(), String> {
         brightness[10]
     );
 
-    let game = keyboard.exchange(&report::get_led_state(report::LED_GAME))?;
+    let game = keyboard.exchange(&report::get_led_state(report::GAME_LED))?;
     println!("gaming mode     {}", on_off(game[10]));
 
-    let macro_led = keyboard.exchange(&report::get_led_state(report::LED_MACRO))?;
+    let macro_led = keyboard.exchange(&report::get_led_state(report::MACRO_LED))?;
     println!("macro led       {}", on_off(macro_led[10]));
 
     println!(
@@ -1251,9 +1234,7 @@ fn uninstall_login() -> Result<(), String> {
     }
 }
 
-// ---------------------------------------------------------------------------
 // animation thread
-// ---------------------------------------------------------------------------
 
 fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
     frame.iter().any(|cell| *cell != (0, 0, 0))
@@ -1262,13 +1243,11 @@ fn is_lit(frame: &[(u8, u8, u8)]) -> bool {
 fn spawn_renderer(app: Arc<App>) {
     std::thread::spawn(move || {
         let started = std::time::Instant::now();
-        let mut pushed_effect = String::new();
         let mut next_open = std::time::Instant::now();
 
         loop {
             let settings = app.renderer.lock().unwrap().clone();
             if !settings.active {
-                pushed_effect.clear();
                 // Offscreen: report black rather than the last frame drawn.
                 let mut stored = app.frame.lock().unwrap();
                 if is_lit(&stored) {
@@ -1304,7 +1283,6 @@ fn spawn_renderer(app: Arc<App>) {
             // selected while this frame was being computed, pushing it would
             // drag the board back into custom-frame mode and kill that effect.
             if !app.renderer.lock().unwrap().active {
-                pushed_effect.clear();
                 drop(guard);
                 continue;
             }
@@ -1321,7 +1299,6 @@ fn spawn_renderer(app: Arc<App>) {
                 // when any other effect command lands, and a dropped frame would
                 // otherwise leave the keyboard frozen on the last one.
                 let _ = keyboard.exchange(&report::custom_effect());
-                pushed_effect = settings.effect.clone();
 
                 for row in 0..render::ROWS {
                     let cells = &frame[row * render::COLS..(row + 1) * render::COLS];
@@ -1337,9 +1314,7 @@ fn spawn_renderer(app: Arc<App>) {
     });
 }
 
-// ---------------------------------------------------------------------------
 // frontmost-app watcher
-// ---------------------------------------------------------------------------
 
 fn spawn_watcher(app: Arc<App>) {
     std::thread::spawn(move || {
@@ -1360,9 +1335,7 @@ fn spawn_watcher(app: Arc<App>) {
     });
 }
 
-// ---------------------------------------------------------------------------
 // request helpers
-// ---------------------------------------------------------------------------
 
 fn query_param(url: &str, name: &str) -> Option<String> {
     let (_, query) = url.split_once('?')?;
@@ -1415,9 +1388,7 @@ fn random_token() -> String {
     )
 }
 
-// ---------------------------------------------------------------------------
 // global hotkeys
-// ---------------------------------------------------------------------------
 
 fn spawn_hotkeys(app: Arc<App>) {
     std::thread::spawn(move || loop {

@@ -28,15 +28,14 @@ pub const FX_CUSTOM: u8 = 0x05;
 const VARSTORE: u8 = 0x01;
 const NOSTORE: u8 = 0x00;
 const LED_BACKLIGHT: u8 = 0x05;
-const MACRO_LED: u8 = 0x07;
-const GAME_LED: u8 = 0x08;
+pub const MACRO_LED: u8 = 0x07;
+pub const GAME_LED: u8 = 0x08;
 
 // Command classes.
 const CLASS_DEVICE: u8 = 0x00;
 const CLASS_LED: u8 = 0x03;
 
-pub const MATRIX_ROWS: usize = 6;
-pub const MATRIX_COLS: usize = 22;
+pub use crate::render::{COLS as MATRIX_COLS, ROWS as MATRIX_ROWS};
 
 /// Assemble a report with a valid checksum.
 pub fn build(class: u8, command: u8, data_size: u8, args: &[u8]) -> [u8; REPORT_LEN] {
@@ -119,9 +118,6 @@ pub fn firmware_version() -> [u8; REPORT_LEN] {
 
 // --- reads: what the board currently has stored -------------------------
 
-pub const LED_GAME: u8 = GAME_LED;
-pub const LED_MACRO: u8 = MACRO_LED;
-
 /// Which side owns the LEDs: 0x00 firmware, 0x03 software.
 pub fn get_device_mode() -> [u8; REPORT_LEN] {
     build(CLASS_DEVICE, 0x84, 0x02, &[])
@@ -142,7 +138,6 @@ mod tests {
     #[test]
     fn reports_are_ninety_bytes_with_a_valid_checksum() {
         let report = brightness(80);
-        assert_eq!(report.len(), REPORT_LEN);
         let mut crc = 0u8;
         for byte in &report[2..88] {
             crc ^= byte;

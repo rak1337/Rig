@@ -17,18 +17,8 @@ pub struct DeviceInfo {
     pub logo: bool,
 }
 
-struct Known {
-    pid: u16,
-    name: &'static str,
-    layout: &'static str,
-    rows: usize,
-    cols: usize,
-    per_key: bool,
-    logo: bool,
-}
-
-const KNOWN: &[Known] = &[
-    Known {
+const KNOWN: &[DeviceInfo] = &[
+    DeviceInfo {
         pid: 0x0209,
         name: "BlackWidow Tournament Edition Chroma",
         layout: "tkl",
@@ -37,7 +27,7 @@ const KNOWN: &[Known] = &[
         per_key: true,
         logo: true,
     },
-    Known {
+    DeviceInfo {
         pid: 0x0203,
         name: "BlackWidow Chroma",
         layout: "generic",
@@ -46,7 +36,7 @@ const KNOWN: &[Known] = &[
         per_key: false,
         logo: true,
     },
-    Known {
+    DeviceInfo {
         pid: 0x0221,
         name: "BlackWidow Chroma V2",
         layout: "generic",
@@ -61,15 +51,7 @@ pub const DEFAULT_PID: u16 = 0x0209;
 
 pub fn info(pid: u16) -> DeviceInfo {
     match KNOWN.iter().find(|entry| entry.pid == pid) {
-        Some(entry) => DeviceInfo {
-            pid: entry.pid,
-            name: entry.name,
-            layout: entry.layout,
-            rows: entry.rows,
-            cols: entry.cols,
-            per_key: entry.per_key,
-            logo: entry.logo,
-        },
+        Some(entry) => *entry,
         None => DeviceInfo {
             pid,
             name: "Unknown Razer keyboard",

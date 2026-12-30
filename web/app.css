@@ -403,8 +403,6 @@ button { font-family: inherit; }
 
 .effect[aria-checked="true"] .effect-name { color: var(--text); font-weight: 560; }
 
-.effect-note { display: none; }
-
 .effect:focus-visible { outline-offset: -2px; }
 
 /* color */
@@ -558,15 +556,13 @@ output.bare::after { content: ""; }
 
 .swatch {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 3px;
   cursor: pointer;
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
-
-.swatch.small { width: 24px; height: 24px; }
 
 .row .switch { justify-self: end; }
 
@@ -901,8 +897,6 @@ label.ghost { display: inline-flex; align-items: center; }
   background: var(--line-2, #3a3a3a0d);
 }
 
-.row-item + .row-item { margin-top: 0; }
-
 .row-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 .keycap {
@@ -971,7 +965,6 @@ label.ghost { display: inline-flex; align-items: center; }
   .cards, .cards.two { grid-template-columns: 1fr; }
   .cards > section:last-child { grid-column: auto; }
   .hero { padding: 18px 0 6px; }
-  .effect-note { display: none; }
   .row { grid-template-columns: 1fr auto; }
   .row input[type="range"] { grid-column: 1 / -1; }
   .save { flex: 1; }
