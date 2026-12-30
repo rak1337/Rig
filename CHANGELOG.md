@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "Connect keyboard" and "Add a layer 2 remap" no longer touch what is above them
+
 ## 1.3.0
 
 - Rig no longer crashes when the keyboard isn't plugged in
