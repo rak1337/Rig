@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - Rig no longer crashes when the keyboard isn't plugged in
 - the preview goes dark after a bright effect such as white Static; some colours used to stay
