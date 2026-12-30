@@ -669,6 +669,8 @@ output.bare::after { content: ""; }
   transition: filter 120ms var(--ease-out), transform 100ms var(--ease-out);
 }
 
+.spaced { margin-top: 14px; }
+
 .primary:hover { filter: brightness(1.1); }
 .primary:active { transform: scale(0.98); }
 
